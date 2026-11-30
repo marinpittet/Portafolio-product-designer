@@ -132,7 +132,7 @@ function hasDraftChanges() {
 
 function renderFilters() {
   const choices = [['none','Sin comparación'], ...(monthWindow(draft.period) ? [['month','Mes anterior']] : []),
-    ['previous','Ventana anterior equivalente'], ['custom','Fechas personalizadas']];
+    ...(draft.period === 'all' ? [] : [['previous','Ventana anterior equivalente']]), ['custom','Fechas personalizadas']];
   $('#filters').innerHTML =
     '<div class="filter-row">' +
     control('period', 'Periodo', options([...monthOptions, ['all','Todo el histórico'], ['custom','Fechas personalizadas']], draft.period)) +
@@ -927,8 +927,9 @@ filterForm.addEventListener('change', ({ target }) => {
   if (!Object.hasOwn(draft, name)) return;
   draft[name] = value;
   $('#filter-pending').hidden = !hasDraftChanges();
-  if (name === 'period' && !monthWindow(value) && draft.compare === 'month') {
-    draft.compare = value === 'all' ? 'none' : 'previous';
+  if (name === 'period') {
+    if (value === 'all' && draft.compare !== 'custom') draft.compare = 'none';
+    if (value === 'custom' && draft.compare === 'month') draft.compare = 'previous';
   }
   if (!['period', 'compare', 'channel'].includes(name)) return;
   if (name === 'channel' && !platforms.some(p => p.id === draft.platform && (value === 'all' || value === p.channel))) {

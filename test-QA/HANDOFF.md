@@ -15,7 +15,7 @@ Corrección de las cuatro esquinas del esquema semántico tras captura del usuar
 ## Informe evolutivo de NPS
 
 - Referencia: `Informe_NPS_TEF_anonimizado.html`, abril de 2026 frente a marzo. Se recuperaron el relato de transferencias a terceros, la portada editorial, las 13 secciones, las seis tablas y las citas sintéticas. La serie diaria de referencia tiene 29 tramos, omite el 12 de abril y conserva los totales por semana y mes.
-- Ruta: `analisis-ia/informe/index.html`. La sección 13 «Demostración» enlaza al mismo informe en español desde ambas versiones del caso. El informe HTML usa fuentes locales y abre directamente con el corte preparado.
+- Estado: informe retirado de GitHub Pages. Se eliminaron sus accesos desde el caso en español e inglés y desde el dashboard.
 - Lectura: índice lateral por encima de 1040 px y desplegable en pantallas más estrechas. La portada se apila desde 760 px. Las tablas de desempeño se leen como fichas en móvil. El cruce por dispositivo conserva la matriz y permite desplazamiento horizontal dentro de la tabla.
 - Interacciones: navegación por anclas, pulso por día, semana, mes y término, restablecimiento, consulta del desglose y exportación A4. La vista de impresión usa el filtro inicial y restaura la selección al regresar.
 - Verificación en Chromium a 320, 360, 393, 480, 600, 759, 760, 761, 799, 800, 1024, 1040, 1041, 1279, 1280, 1440 y 1920 px. Comprobados límites del gráfico y del documento, navegación con teclado, enlaces ES/EN, filtros de pulso y PDF. Siguiente paso: revisión editorial en QA.

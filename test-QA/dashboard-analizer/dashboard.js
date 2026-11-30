@@ -856,11 +856,9 @@ async function uploadFile(file) {
   $('#status').textContent = item.validation + '. ' + item.warning;
 }
 
-function reportForm() {
+function reportAvailability() {
   return '<p class="report-scope">' + scope(context(), true) + '</p>' +
-    '<form id="report-form" class="tools">' + bandControl() +
-    '<button class="primary" type="submit">Generar informe HTML</button></form>' +
-    note('El informe se abre con los filtros aplicados e incluye un índice, el pulso semántico interactivo y una vista de impresión.');
+    note('El informe HTML ya no está disponible.');
 }
 
 function route() {
@@ -892,7 +890,7 @@ const renderers = {
   seguimiento: followup,
   datasets: datasetView,
   metodologia: methodology,
-  informe: reportForm
+  informe: reportAvailability
 };
 
 function renderView() {
@@ -1062,11 +1060,6 @@ function initializeDashboard() {
     if (target.matches('[data-trend-index]')) updateTrendPoint(target.dataset.trendIndex);
   });
 
-  viewElement.addEventListener('submit', event => {
-    if (event.target.id !== 'report-form') return;
-    event.preventDefault();
-    location.href = '../analisis-ia/informe/index.html?' + new URLSearchParams(fields);
-  });
   viewElement.addEventListener('dragover', event => {
     const dropzone = event.target.closest('#dropzone');
     if (!dropzone) return;

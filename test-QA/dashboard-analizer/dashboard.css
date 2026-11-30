@@ -144,11 +144,6 @@
 .dropzone.dragging { border-color: var(--green); background: var(--green-soft); }
 .dropzone code { overflow-wrap: anywhere; }
 .dashboard .print-button { margin: .8rem 0; }
-.executive-report { color: var(--ink); background: white; padding: clamp(.75rem, 4vw, 3rem); border: 1px solid var(--rule); }
-.executive-report > header { border-bottom: 2px solid var(--color-highlight-text); margin-bottom: 1rem; padding-bottom: .6rem; }
-.executive-report > header h2 { font-size: clamp(1.8rem, 4vw, 3.6rem); }
-.report-section { border-top: 1px solid var(--rule); padding-top: .6rem; margin-top: 1.5rem; }
-.report-section > h3 { font-size: clamp(1.25rem, 2.5vw, 1.8rem); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 !important; }
 @media (max-width: 950px) {
   .workspace { display: block; }
@@ -179,12 +174,11 @@
   .dashboard .topbar, .dashboard-sidebar, .dashboard .dashboard-title, .dashboard .view-heading, .dashboard .skip-link,
   .dashboard #filters, .dashboard .tools, .dashboard .print-button, .dashboard #view > .note { display: none; }
   .workspace { display: block; }
-  .dashboard main, .executive-report { padding: 0; border: 0; }
+  .dashboard main { padding: 0; border: 0; }
   .dashboard .table-wrap { overflow: visible; }
   .dashboard .table-wrap table { min-width: 0; }
   .dashboard td, .dashboard th { font-size: 7.5pt; padding: .2rem; overflow-wrap: anywhere; }
   .dashboard thead { display: table-header-group; }
   .dashboard :is(tr, blockquote, figure, .metrics) { break-inside: avoid; }
   .dashboard :is(h2, h3, caption) { break-after: avoid; }
-  .executive-report .chart-tip { display: none; }
 }

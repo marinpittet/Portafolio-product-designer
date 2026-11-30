@@ -37,13 +37,12 @@ const defaultFields = {
   channel: 'all', platform: 'all', flow: 'all', band: 'all'
 };
 const minimumBase = 30;
-let fields = { ...defaultFields };
+let fields = reportFilters(new URLSearchParams(location.search));
 let draft = { ...fields };
 let segmentsOpen = false;
 let evolutionMode = 'nps';
 const trend = { granularity: 'auto', series: new Set(patterns.map((_, index) => index)), evidence: 0 };
 let stageIndex = 4;
-let reportSelection = null;
 let datasetIndex = periods.at(-1).id;
 let uploads = [];
 let uploadSequence = 0;
@@ -95,6 +94,44 @@ function resolveWindows(filters) {
     reference = { start: filters.compareStart, end: filters.compareEnd };
   }
   return { window, reference: reference && validWindow(reference) ? reference : null };
+}
+
+function reportFilters(query) {
+  const filters = { ...defaultFields };
+  const allowed = {
+    period: [...periods.map(({ id }) => id), 'all', 'custom'],
+    compare: ['month', 'none', 'previous', 'custom'],
+    channel: ['all', ...channels],
+    platform: ['all', ...platforms.map(({ id }) => id)],
+    flow: ['all', ...flows.map(([id]) => id)],
+    band: ['all', '0', '1', '2']
+  };
+  for (const [key, choices] of Object.entries(allowed)) {
+    if (choices.includes(query.get(key))) filters[key] = query.get(key);
+  }
+  const readWindow = (startKey, endKey) => {
+    const start = query.get(startKey);
+    const end = query.get(endKey);
+    if (!start || !end || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) ||
+        !validWindow({ start, end })) return null;
+    const realDate = date => Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+    return realDate(start) && realDate(end) ? { start, end } : null;
+  };
+  if (filters.period === 'custom') {
+    const window = readWindow('start', 'end');
+    if (window) Object.assign(filters, window);
+    else filters.period = defaultFields.period;
+  }
+  if (filters.compare === 'custom') {
+    const reference = readWindow('compareStart', 'compareEnd');
+    if (reference && !sameWindow(resolveWindows(filters).window, reference)) {
+      Object.assign(filters, { compareStart: reference.start, compareEnd: reference.end });
+    } else filters.compare = 'none';
+  }
+  if (filters.period === 'all' && filters.compare !== 'custom') filters.compare = 'none';
+  if (filters.period === 'custom' && filters.compare === 'month') filters.compare = 'previous';
+  if (filters.platform !== 'all' && !matchingPlatforms(filters).length) filters.platform = 'all';
+  return filters;
 }
 
 function context(filters = fields) {
@@ -310,7 +347,7 @@ function comparisonSummary(data) {
       duration(data.reference) + ' días, respectivamente.') : ''));
 }
 
-function tiles(data) {
+function reportMetrics(data) {
   const { overall, baseline, allComments, current, previous, filters } = data;
   const app = aggregate(current.filter(record => record.channel === 'App'));
   const web = aggregate(current.filter(record => record.channel === 'Web'));
@@ -321,29 +358,11 @@ function tiles(data) {
   const confidence = coverage == null || stageCoverage == null ? '—' :
     coverage >= 30 && stageCoverage >= 25 ? 'Alta' : coverage <= 15 && stageCoverage <= 10 ? 'Baja' : 'Media';
   return metrics([
-    ['NPS', points(overall.nps), (data.reference ? deltaText(difference(overall.nps, baseline.nps)) + ' vs. ' + dates(data.reference) : comparisonLabel(data)) + low(overall.total)],
     ['Base válida', fmt(overall.total), data.reference ? signed(overall.total - baseline.total) + ' frente a la comparación' : 'En el periodo'],
     ['Comentarios utilizables', fmt(usable), data.reference ? signed(usable - previous.filter(record => record.text).length) + ' frente a la comparación' : 'En el periodo'],
     ['Confianza cualitativa', confidence, 'ICQ ' + pct(usable, overall.total) + ' · IEF ' + pct(explicit, usable)],
     ['Brecha App–Web', points(difference(app.nps, web.nps)), 'App ' + points(app.nps) + low(app.total) + ' · Web ' + points(web.nps) + low(web.total)]
   ]);
-}
-
-function executive(data) {
-  const delta = difference(data.overall.nps, data.baseline.nps);
-  const top = strongestCategories(data.friction)[0];
-  return facts([
-    ['Hechos observados', 'NPS ' + points(data.overall.nps) + ' · variación ' + deltaText(delta)],
-    ['Interpretación', top.records.length ? top.label + ' reúne ' + fmt(top.records.length) +
-      ' comentarios de fricción en la selección.' : 'No hay evidencia cualitativa de fricción en la selección.'],
-    ['Qué revisar primero', top.records.length ? 'Contrastar ' + top.label.toLowerCase() + ' con los comentarios y su etapa explícita.' : 'Ampliar el alcance de la consulta.']
-  ]);
-}
-
-function comparison(data) {
-  return comparisonSummary(data) + table('Cortes mensuales en el segmento', ['Mes', 'Fechas', 'Base', 'NPS', 'MoM'],
-    monthlySeries(data).map(row => [monthName(row.id) + (row.partial ? ' · parcial' : row.reference ? ' · referencia' : ''),
-      dates(row), fmt(row.total) + low(row.total), points(row.nps), row.delta == null ? '—' : signed(row.delta) + ' pts']));
 }
 
 function intentMatrix(data) {
@@ -354,8 +373,12 @@ function intentMatrix(data) {
     ['Potenciales promotores', matrix[1][0], 'Neutros con intención positiva'],
     ['Promotores frágiles', sum(matrix[0].slice(1)), 'Promotores con reservas o intención neutra'],
     ['Detractores consistentes', sum(matrix[2].slice(1)), 'Detractores con intención neutra o negativa']
-  ]) + table('Banda NPS × intención', ['Banda', 'Positiva', 'Neutra', 'Negativa'],
-    bands.map((label, index) => [label, ...matrix[index].map(value => fmt(value))]));
+  ]) + '<div class="table-wrap" tabindex="0" role="region" aria-label="Banda NPS por intención">' +
+    '<table class="heatmap intent-matrix"><caption>Banda NPS × intención</caption><thead><tr>' +
+    ['Banda', 'Positiva', 'Neutra', 'Negativa'].map(column).join('') + '</tr></thead><tbody>' +
+    bands.map((label, index) => '<tr>' + rowHead(label) + matrix[index].map(value =>
+      '<td style="--heat:' + (value / Math.max(1, ...matrix.flat()) * 25).toFixed(1) + '%">' + fmt(value) + '</td>').join('') +
+      '</tr>').join('') + '</tbody></table></div>';
 }
 
 function segmentRows(data, segments, dimension) {
@@ -562,8 +585,8 @@ function journeyHeatmap(data, isReport) {
       '</tr>').join('') + '</tbody></table></div>';
 }
 
-function stageDetails(data, index, isReport = false) {
-  const [name, description, opportunity] = stages[index];
+function stageDiagnosis(data, index) {
+  const [, description, opportunity] = stages[index];
   const comments = data.comments.filter(record => record.stage === index);
   const friction = data.friction.filter(record => record.stage === index);
   const before = data.previousFriction.filter(record => record.stage === index);
@@ -587,8 +610,16 @@ function stageDetails(data, index, isReport = false) {
     ['Fortalezas', drivers.join(' · ') || 'Sin drivers en esta selección'],
     ['Interpretación', breakdown.length ? breakdown[0].label + ' concentra la mayor cantidad de comentarios de fricción en esta etapa.' : 'La selección carece de fricciones con esta etapa explícita.'],
     ['Oportunidad de producto', breakdown.length ? opportunity : 'Ampliar el alcance para reunir evidencia.']
-  ]) + heading('Comentarios representativos') + evidence(friction, 2) + evidence(comments.filter(record => record.driver), 1);
-  return panel(name, summary + (isReport ? detail : disclosure('Ver diagnóstico y comentarios de ' + name, detail)));
+  ]);
+  const examples = evidence(friction, 2) + evidence(comments.filter(record => record.driver), 1);
+  return { summary, detail, examples };
+}
+
+function stageDetails(data, index) {
+  const [name] = stages[index];
+  const { summary, detail, examples } = stageDiagnosis(data, index);
+  return panel(name, summary + disclosure('Ver diagnóstico y comentarios de ' + name,
+    detail + heading('Comentarios representativos') + examples));
 }
 
 function journeyTimeline(data) {
@@ -608,12 +639,10 @@ function journeyTimeline(data) {
     '</tbody></table></div>';
 }
 
-function journey(data, isReport = false) {
+function journey(data) {
   const missing = data.comments.filter(record => record.stage == null).length;
   const coverageNote = note(fmt(missing) + ' de ' + fmt(data.comments.length) + ' comentarios sin etapa explícita (' +
     pct(missing, data.comments.length) + '). Las etapas reflejan evidencia de encuesta y pueden omitirse en ciertas rutas.');
-  if (isReport) return journeyTimeline(data) + journeyHeatmap(data, true) +
-    stages.map((_, i) => stageDetails(data, i, true)).join('') + coverageNote;
   return '<div class="tools">' + bandControl() + '</div>' +
     '<div class="journey-nav" role="group" aria-label="Etapas de compra">' + stages.map(([label], i) =>
       '<button type="button" data-stage="' + i + '" aria-pressed="' + (stageIndex === i) + '">' + label +
@@ -668,10 +697,10 @@ function priorities() {
     ].map(([label, detail]) => panel(label, p(detail))).join('') + '</div>';
 }
 
-function followup(data) {
+function followup(data, renderPlan = facts) {
   const primary = strongestPlatforms(data.friction)[0];
   const platform = primary ? aggregate(data.current.filter(record => record.platform === primary.id)) : null;
-  return facts([
+  return renderPlan([
     ['Checkout · Diseño y producto', 'Probar la visibilidad del costo y el estado del formulario frente a una corrección de dirección.'],
     ['PLP y PDP · Ingeniería', 'Verificar la continuidad de filtros y la disponibilidad de variantes antes de la acción de compra.'],
     ['Próximo corte · Investigación', 'Comparar el NPS y las menciones del segmento, con atención a su base y composición.']
@@ -828,31 +857,10 @@ async function uploadFile(file) {
 }
 
 function reportForm() {
-  const data = reportSelection ? context(reportSelection) : null;
   return '<p class="report-scope">' + scope(context(), true) + '</p>' +
-    '<form id="report-form" class="tools">' +
-    bandControl() + '<button class="primary" type="submit">Generar informe HTML</button>' +
-    (data ? '<button type="button" data-action="print">Imprimir o guardar PDF</button>' : '') + '</form>' +
-    (data ? executiveReport(data) : '');
-}
-
-function executiveReport(data) {
-  const baselineTrend = { granularity: 'auto', series: new Set(patterns.map((_, i) => i)) };
-  const sections = [
-    ['Resumen ejecutivo', executive(data)], ['Panorama general del NPS', composition(data) + intentMatrix(data)],
-    ['Contexto comparativo', comparison(data)], ['Desempeño por flujo', flowTable(data)],
-    ['Desempeño por plataforma', platformMatrix(data) + note(baseNote) + platformTable(data)],
-    ['Qué está funcionando bien', drivers(data)], ['Fricciones del período', officialFriction(data)],
-    ['Patrones semánticos de fricción', trendResults(data, baselineTrend, true) + patternComparison(data, baselineTrend.series)],
-    ['Etapas y puntos de fricción', journey(data, true)], ['Hipótesis a validar', causal(data)],
-    ['Priorización impacto / esfuerzo', priorities()], ['Plan de acción y seguimiento', followup(data)],
-    ['Anexos, metodología y transparencia', methodology()]
-  ];
-  return '<article class="executive-report" id="report-preview" tabindex="-1" aria-labelledby="report-title">' +
-    '<header><p class="eyebrow">Informe ejecutivo · Datos sintéticos</p><h2 id="report-title">Experiencia de compra</h2>' +
-    p(scope(data, true)) + note(bandNote) + '</header>' +
-    tiles(data) + sections.map(([label, body], i) => '<section class="report-section"><h3>' +
-      String(i + 1).padStart(2, '0') + ' · ' + label + '</h3>' + body + '</section>').join('') + '</article>';
+    '<form id="report-form" class="tools">' + bandControl() +
+    '<button class="primary" type="submit">Generar informe HTML</button></form>' +
+    note('El informe se abre con los filtros aplicados e incluye un índice, el pulso semántico interactivo y una vista de impresión.');
 }
 
 function route() {
@@ -906,206 +914,189 @@ function refreshView(focusSelector) {
   if (focusSelector) $(focusSelector)?.focus({ preventScroll: true });
 }
 
-const filterForm = $('#filters');
+if ($('#filters')) initializeDashboard();
 
-function filterError(message, name) {
-  const error = $('#filter-error');
-  error.textContent = message;
-  error.hidden = !message;
-  if (name) filterForm.elements[name].focus();
-}
+function initializeDashboard() {
+  const filterForm = $('#filters');
 
-filterForm.addEventListener('input', ({ target }) => {
-  if (target.type !== 'date') return;
-  draft[target.name] = target.value;
-  filterError('');
-  $('#filter-pending').hidden = !hasDraftChanges();
-});
-
-filterForm.addEventListener('change', ({ target }) => {
-  const { name, value } = target;
-  if (!Object.hasOwn(draft, name)) return;
-  draft[name] = value;
-  $('#filter-pending').hidden = !hasDraftChanges();
-  if (name === 'period') {
-    if (value === 'all' && draft.compare !== 'custom') draft.compare = 'none';
-    if (value === 'custom' && draft.compare === 'month') draft.compare = 'previous';
+  function filterError(message, name) {
+    const error = $('#filter-error');
+    error.textContent = message;
+    error.hidden = !message;
+    if (name) filterForm.elements[name].focus();
   }
-  if (!['period', 'compare', 'channel'].includes(name)) return;
-  if (name === 'channel' && !platforms.some(p => p.id === draft.platform && (value === 'all' || value === p.channel))) {
-    draft.platform = 'all';
-  }
-  segmentsOpen = $('.segment-filters').open;
-  renderFilters();
-  filterForm.elements[name].focus({ preventScroll: true });
-});
 
-filterForm.addEventListener('submit', event => {
-  event.preventDefault();
-  for (const input of filterForm.querySelectorAll('input[type="date"]')) draft[input.name] = input.value;
-  if (draft.period === 'custom' && !validWindow(draft)) {
-    filterError('La fecha final debe ser igual o posterior a la inicial.', 'end');
-    return;
-  }
-  if (draft.compare === 'custom') {
-    const comparison = { start: draft.compareStart, end: draft.compareEnd };
-    if (!validWindow(comparison)) {
-      filterError('La fecha final de comparación debe ser igual o posterior a la inicial.', 'compareEnd');
+  filterForm.addEventListener('input', ({ target }) => {
+    if (target.type !== 'date') return;
+    draft[target.name] = target.value;
+    filterError('');
+    $('#filter-pending').hidden = !hasDraftChanges();
+  });
+
+  filterForm.addEventListener('change', ({ target }) => {
+    const { name, value } = target;
+    if (!Object.hasOwn(draft, name)) return;
+    draft[name] = value;
+    $('#filter-pending').hidden = !hasDraftChanges();
+    if (name === 'period') {
+      if (value === 'all' && draft.compare !== 'custom') draft.compare = 'none';
+      if (value === 'custom' && draft.compare === 'month') draft.compare = 'previous';
+    }
+    if (!['period', 'compare', 'channel'].includes(name)) return;
+    if (name === 'channel' && !platforms.some(p => p.id === draft.platform && (value === 'all' || value === p.channel))) {
+      draft.platform = 'all';
+    }
+    segmentsOpen = $('.segment-filters').open;
+    renderFilters();
+    filterForm.elements[name].focus({ preventScroll: true });
+  });
+
+  filterForm.addEventListener('submit', event => {
+    event.preventDefault();
+    for (const input of filterForm.querySelectorAll('input[type="date"]')) draft[input.name] = input.value;
+    if (draft.period === 'custom' && !validWindow(draft)) {
+      filterError('La fecha final debe ser igual o posterior a la inicial.', 'end');
       return;
     }
-    if (sameWindow(resolveWindows(draft).window, comparison)) {
-      filterError('Elige fechas de comparación distintas al periodo de análisis.', 'compareStart');
+    if (draft.compare === 'custom') {
+      const comparison = { start: draft.compareStart, end: draft.compareEnd };
+      if (!validWindow(comparison)) {
+        filterError('La fecha final de comparación debe ser igual o posterior a la inicial.', 'compareEnd');
+        return;
+      }
+      if (sameWindow(resolveWindows(draft).window, comparison)) {
+        filterError('Elige fechas de comparación distintas al periodo de análisis.', 'compareStart');
+        return;
+      }
+    }
+    segmentsOpen = $('.segment-filters').open;
+    fields = { ...draft, band: fields.band };
+    filterError('');
+    $('#filter-pending').hidden = true;
+    refreshView();
+    $('#status').textContent = 'Filtros aplicados. ' + scope(context(), qualitativeViews.has(route()));
+  });
+
+  filterForm.addEventListener('click', ({ target }) => {
+    if (target.id !== 'reset-filters') return;
+    fields = { ...defaultFields };
+    draft = { ...fields };
+    segmentsOpen = false;
+    renderFilters();
+    $('#reset-filters').focus({ preventScroll: true });
+    refreshView();
+    $('#status').textContent = 'Filtros restablecidos. ' + scope(context());
+  });
+
+  const viewElement = $('#view');
+  viewElement.addEventListener('change', ({ target }) => {
+    if (target.id === 'csv') {
+      uploadFile(target.files[0]);
       return;
     }
-  }
-  segmentsOpen = $('.segment-filters').open;
-  fields = { ...draft, band: fields.band };
-  reportSelection = null;
-  filterError('');
-  $('#filter-pending').hidden = true;
-  refreshView();
-  $('#status').textContent = 'Filtros aplicados. ' + scope(context(), qualitativeViews.has(route()));
-});
-
-filterForm.addEventListener('click', ({ target }) => {
-  if (target.id !== 'reset-filters') return;
-  fields = { ...defaultFields };
-  draft = { ...fields };
-  segmentsOpen = false;
-  reportSelection = null;
-  renderFilters();
-  $('#reset-filters').focus({ preventScroll: true });
-  refreshView();
-  $('#status').textContent = 'Filtros restablecidos. ' + scope(context());
-});
-
-const viewElement = $('#view');
-viewElement.addEventListener('change', ({ target }) => {
-  if (target.id === 'csv') {
-    uploadFile(target.files[0]);
-    return;
-  }
-  if (target.name === 'band') {
-    fields.band = target.value;
-    reportSelection = null;
-    refreshView('#view [name="band"]');
-    $('#status').textContent = 'Banda de comentarios actualizada. ' + scope(context(), true);
-    return;
-  }
-  if (target.name === 'evolution') {
-    evolutionMode = target.value;
-    refreshView('#view [name="evolution"]');
-    return;
-  }
-  if (target.name === 'trend-point') {
-    updateTrendPoint(target.value);
-    return;
-  }
-  if (target.hasAttribute('data-series')) {
-    const index = Number(target.dataset.series);
-    if (target.checked) trend.series.add(index);
-    else trend.series.delete(index);
-    refreshView('[data-series="' + index + '"]');
-    return;
-  }
-  const key = { granularity: 'granularity', evidence: 'evidence' }[target.name];
-  if (key) {
-    trend[key] = key === 'evidence' ? Number(target.value) : target.value;
-    refreshView('#view [name="' + target.name + '"]');
-  }
-});
-
-function updateTrendPoint(index) {
-  const select = $('#view [name="trend-point"]');
-  if (!select) return;
-  select.value = index;
-  $('#chart-tip').textContent = select.selectedOptions[0].dataset.detail;
-}
-
-viewElement.addEventListener('click', ({ target }) => {
-  if (target.matches('[data-trend-index]')) updateTrendPoint(target.dataset.trendIndex);
-  const button = target.closest('button');
-  if (!button) return;
-  if (button.dataset.stage !== undefined) {
-    stageIndex = Number(button.dataset.stage);
-    $('#stage-details').innerHTML = stageDetails(context(), stageIndex);
-    document.querySelectorAll('.journey-nav [data-stage]').forEach(stage => {
-      stage.setAttribute('aria-pressed', Number(stage.dataset.stage) === stageIndex ? 'true' : 'false');
-    });
-    if (!button.closest('.journey-nav')) {
-      $('#stage-details').setAttribute('tabindex', '-1');
-      $('#stage-details').focus();
+    if (target.name === 'band') {
+      fields.band = target.value;
+      refreshView('#view [name="band"]');
+      $('#status').textContent = 'Banda de comentarios actualizada. ' + scope(context(), true);
+      return;
     }
-    $('#status').textContent = 'Etapa actualizada. ' + stages[stageIndex][0];
-  } else if (button.dataset.dataset) {
-    datasetIndex = button.dataset.dataset;
-    refreshView('[data-dataset="' + datasetIndex + '"]');
-  } else if (button.dataset.remove) {
-    const removed = button.dataset.remove;
-    uploads = uploads.filter(item => item.id !== removed);
-    if (datasetIndex === removed) datasetIndex = periods.at(-1).id;
-    refreshView('[data-dataset="' + datasetIndex + '"]');
-  } else if (button.dataset.action === 'reset-trend') {
-    Object.assign(trend, { granularity: 'auto', evidence: 0, series: new Set(patterns.map((_, i) => i)) });
-    refreshView('[data-action="reset-trend"]');
-  } else if (button.dataset.action === 'print') {
-    window.print();
+    if (target.name === 'evolution') {
+      evolutionMode = target.value;
+      refreshView('#view [name="evolution"]');
+      return;
+    }
+    if (target.name === 'trend-point') {
+      updateTrendPoint(target.value);
+      return;
+    }
+    if (target.hasAttribute('data-series')) {
+      const index = Number(target.dataset.series);
+      if (target.checked) trend.series.add(index);
+      else trend.series.delete(index);
+      refreshView('[data-series="' + index + '"]');
+      return;
+    }
+    const key = { granularity: 'granularity', evidence: 'evidence' }[target.name];
+    if (key) {
+      trend[key] = key === 'evidence' ? Number(target.value) : target.value;
+      refreshView('#view [name="' + target.name + '"]');
+    }
+  });
+
+  function updateTrendPoint(index) {
+    const select = $('#view [name="trend-point"]');
+    if (!select) return;
+    select.value = index;
+    $('#chart-tip').textContent = select.selectedOptions[0].dataset.detail;
   }
-});
-viewElement.addEventListener('pointerover', ({ target }) => {
-  if (target.matches('[data-trend-index]')) updateTrendPoint(target.dataset.trendIndex);
-});
 
-viewElement.addEventListener('submit', event => {
-  if (event.target.id !== 'report-form') return;
-  event.preventDefault();
-  reportSelection = { ...fields };
-  renderView();
-  $('#report-preview').focus();
-  $('#status').textContent = 'Informe ejecutivo de trece secciones generado.';
-});
-viewElement.addEventListener('dragover', event => {
-  const dropzone = event.target.closest('#dropzone');
-  if (!dropzone) return;
-  event.preventDefault();
-  dropzone.classList.add('dragging');
-});
-viewElement.addEventListener('dragleave', event => {
-  const dropzone = event.target.closest('#dropzone');
-  if (dropzone && !dropzone.contains(event.relatedTarget)) dropzone.classList.remove('dragging');
-});
-viewElement.addEventListener('drop', event => {
-  const dropzone = event.target.closest('#dropzone');
-  if (!dropzone) return;
-  event.preventDefault();
-  dropzone.classList.remove('dragging');
-  uploadFile(event.dataTransfer.files[0]);
-});
+  viewElement.addEventListener('click', ({ target }) => {
+    if (target.matches('[data-trend-index]')) updateTrendPoint(target.dataset.trendIndex);
+    const button = target.closest('button');
+    if (!button) return;
+    if (button.dataset.stage !== undefined) {
+      stageIndex = Number(button.dataset.stage);
+      $('#stage-details').innerHTML = stageDetails(context(), stageIndex);
+      document.querySelectorAll('.journey-nav [data-stage]').forEach(stage => {
+        stage.setAttribute('aria-pressed', Number(stage.dataset.stage) === stageIndex ? 'true' : 'false');
+      });
+      if (!button.closest('.journey-nav')) {
+        $('#stage-details').setAttribute('tabindex', '-1');
+        $('#stage-details').focus();
+      }
+      $('#status').textContent = 'Etapa actualizada. ' + stages[stageIndex][0];
+    } else if (button.dataset.dataset) {
+      datasetIndex = button.dataset.dataset;
+      refreshView('[data-dataset="' + datasetIndex + '"]');
+    } else if (button.dataset.remove) {
+      const removed = button.dataset.remove;
+      uploads = uploads.filter(item => item.id !== removed);
+      if (datasetIndex === removed) datasetIndex = periods.at(-1).id;
+      refreshView('[data-dataset="' + datasetIndex + '"]');
+    } else if (button.dataset.action === 'reset-trend') {
+      Object.assign(trend, { granularity: 'auto', evidence: 0, series: new Set(patterns.map((_, i) => i)) });
+      refreshView('[data-action="reset-trend"]');
+    }
+  });
+  viewElement.addEventListener('pointerover', ({ target }) => {
+    if (target.matches('[data-trend-index]')) updateTrendPoint(target.dataset.trendIndex);
+  });
 
-window.addEventListener('hashchange', () => {
+  viewElement.addEventListener('submit', event => {
+    if (event.target.id !== 'report-form') return;
+    event.preventDefault();
+    location.href = '../analisis-ia/informe/index.html?' + new URLSearchParams(fields);
+  });
+  viewElement.addEventListener('dragover', event => {
+    const dropzone = event.target.closest('#dropzone');
+    if (!dropzone) return;
+    event.preventDefault();
+    dropzone.classList.add('dragging');
+  });
+  viewElement.addEventListener('dragleave', event => {
+    const dropzone = event.target.closest('#dropzone');
+    if (dropzone && !dropzone.contains(event.relatedTarget)) dropzone.classList.remove('dragging');
+  });
+  viewElement.addEventListener('drop', event => {
+    const dropzone = event.target.closest('#dropzone');
+    if (!dropzone) return;
+    event.preventDefault();
+    dropzone.classList.remove('dragging');
+    uploadFile(event.dataTransfer.files[0]);
+  });
+
+  window.addEventListener('hashchange', () => {
+    renderNavigation();
+    renderView();
+    $('#view h2').focus();
+  });
+
+  $('a.skip-link').addEventListener('click', event => {
+    event.preventDefault();
+    $('#contenido').focus();
+  });
+
+  renderFilters();
   renderNavigation();
   renderView();
-  $('#view h2').focus();
-});
-
-$('a.skip-link').addEventListener('click', event => {
-  event.preventDefault();
-  $('#contenido').focus();
-});
-
-window.addEventListener('beforeprint', () => {
-  document.querySelectorAll('.executive-report details:not([open])').forEach(detail => {
-    detail.dataset.printOpen = 'true';
-    detail.open = true;
-  });
-});
-window.addEventListener('afterprint', () => {
-  document.querySelectorAll('[data-print-open]').forEach(detail => {
-    detail.open = false;
-    delete detail.dataset.printOpen;
-  });
-});
-
-renderFilters();
-renderNavigation();
-renderView();
+}

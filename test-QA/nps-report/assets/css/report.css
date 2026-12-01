@@ -302,7 +302,8 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .causal-sequence li details{grid-column:2;grid-row:2;margin:0}
 .priority-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(190px,.85fr);align-items:start;gap:clamp(1rem,4vw,2.4rem)}
 .scatter{margin:0;min-width:0}
-.scatter figcaption{color:var(--text);font-weight:750}.scatter-frame{position:relative;margin:1rem .75rem 1.15rem 1.65rem;height:clamp(250px,30vw,350px);border-left:1px solid var(--muted);border-bottom:1px solid var(--muted);background:var(--light)}
+.report-case figure.scatter > figcaption,.report-case figure.scatter > .scatter-x-title{color:var(--text);font-size:.78rem;font-weight:750;line-height:1.4}
+.report-case figure.scatter > figcaption{margin:0 0 1.15rem}.scatter-frame{position:relative;margin:0 .75rem 0 1.65rem;height:clamp(250px,30vw,350px);border-left:1px solid var(--muted);border-bottom:1px solid var(--muted);background:var(--light)}
 .scatter-frame i{position:absolute;pointer-events:none;background:var(--hair)}
 .scatter-grid-x,.scatter-cut-x{top:0;bottom:0;width:1px}.scatter-grid-y,.scatter-cut-y{left:0;right:0;height:1px}
 .scatter-frame .scatter-cut-x{left:50%;border-left:1px dashed var(--green);background:none}
@@ -314,7 +315,7 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .scatter .plot-point{position:absolute;transform:translate(-50%,50%);z-index:1;min-width:44px;padding:.08rem .2rem;background:var(--paper);font-size:.79rem;font-weight:800;border:1px solid #6e877d;border-radius:50%;line-height:1}
 .scatter .plot-point[aria-pressed=true]{background:var(--green);color:var(--paper);border-color:var(--green)}
 .scatter .plot-point.is-preview{z-index:2;outline:2px solid var(--ink);outline-offset:1px}
-.scatter-x-title{text-align:right;font-size:.78rem;margin:.8rem 0;color:var(--text);font-weight:750}
+.scatter .scatter-x-title{text-align:right;margin:1.15rem 0 .8rem}
 .scatter-reading{min-height:3.2rem;font-size:.76rem;color:var(--text)}
 .initiative-list{display:grid;gap:.1rem;margin:0}
 .initiative-list button{border:0;border-top:1px solid var(--hair);border-radius:0;padding:.6rem .5rem;display:grid;grid-template-columns:1fr auto;gap:.15rem .35rem;text-align:left}

@@ -41,3 +41,8 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 - Se conserva íntegra la navegación productiva (`navigation.css?v=2`, `navigation.js?v=1`). Las páginas productivas no incluyen `noindex`; QA conserva esa etiqueta.
 - No se regeneraron traducciones con `i18n/build_english.py`; se publican las páginas ES/EN revisadas. Antes de usar el generador, actualizar su diccionario y comprobar que conserva la navegación y las traducciones aprobadas.
 - Verificación: las cuatro páginas publicadas coinciden con las versiones QA salvo la etiqueta `noindex`. CSS específico idéntico a QA. Validación visual y estado del despliegue de Pages pendientes de comprobar en navegador.
+
+## Publicación editorial CV y home · 2026-12-01
+
+- Autorizada por el usuario: promoción de los textos aprobados de TEF en CV y del caso 02 en home, ES/EN. Se sustituyeron exclusivamente los fragmentos editoriales correspondientes; el resto de producción se conservó.
+- Verificación: los cuatro fragmentos productivos coinciden con QA en el repositorio. Despliegue de GitHub Pages y render visual pendientes de verificar.

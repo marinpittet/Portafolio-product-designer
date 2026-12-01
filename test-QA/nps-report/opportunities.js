@@ -2,6 +2,7 @@
 "use strict";
 const h=window.REPORT_APP;
 const {data,t,ui,label,params,isPrint,n,percent,signed,esc,pick,section,heading,note,paragraph,table,trend,button,countBase,example,details,$,all,urlState,detailMetrics,mountTrends}=h;
+const quadrantLabel=id=>id==="quick_win"?"Quick win":label("quadrant",id);
 const plan=data.planning, items=plan.items;
 const groups=Object.values(Object.groupBy(items,x=>x.effort+"/"+x.impact));
 const horizon=plan.horizon_days;
@@ -17,7 +18,7 @@ const plainEvidence=x=>countBase({count:x.comments,base:x.base})+" · "+percent(
 const action=(x,body,extra="")=>button(body,'data-initiative="'+x.id+'" aria-pressed="'+selection(x)+'" '+extra);
 function card(x){
   const summary=detailMetrics([
-    [ui("impact"),n(x.impact,2)+"/5",label("quadrant",x.quadrant)],
+    [ui("impact"),n(x.impact,2)+"/5",quadrantLabel(x.quadrant)],
     [ui("effort"),n(x.effort)+"/5"],
     [t("Prioridad","Priority"),String(x.rank)],
     [ui("count"),n(x.comments),ui("base")+" "+n(x.base)+" · "+percent(x.frequency_pct)],
@@ -43,7 +44,7 @@ function matrix(){
   const quadrants=["quick_win","strategic","incremental","defer"];
   const plot='<figure class="scatter editorial-figure editorial-figure--open"><figcaption>'+esc(ui("impact"))+' ↑</figcaption><div class="scatter-frame">'+
     guides+'<i class="scatter-cut-x"></i><i class="scatter-cut-y"></i>'+axes+
-    quadrants.map((id,i)=>'<span class="scatter-quad quad-'+i+'">'+esc(label("quadrant",id))+'</span>').join("")+dots+'</div>'+
+    quadrants.map((id,i)=>'<span class="scatter-quad quad-'+i+'">'+esc(quadrantLabel(id))+'</span>').join("")+dots+'</div>'+
     '<p class="scatter-x-title">'+esc(ui("effort"))+' →</p>'+
     '<div class="scatter-reading" id="scatter-reading" role="status">'+esc(plotLabel(groups.find(group=>group.some(selection))))+'</div></figure>';
   const list='<div class="initiative-list" aria-label="'+esc(t("Iniciativas","Initiatives"))+'">'+items.map(x=>action(x,

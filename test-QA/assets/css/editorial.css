@@ -337,11 +337,52 @@
 .cv-page .role-tools h4 { color: var(--green); font-size: .875rem; font-weight: 700; margin: 0 0 .35rem; }
 .cv-page .role-tools p { font-size: .9375rem; line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
 .cv-page .cv-profile { max-width: 70ch; margin-block: 1.25rem; }
-.cv-page .cv-download { display: inline-flex; align-items: center; gap: .6rem; background: var(--green); color: #fff; padding: .75rem 1rem; min-height: 44px; box-sizing: border-box; text-decoration: none; font-weight: 700; }
-.cv-page .cv-download:hover { text-decoration: underline; }
-.cv-page .cv-download:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
-.cv-page .cv-download-note { font-size: .8125rem; margin-block-start: .5rem; }
 
-/* Native button, same editorial appearance. */
-.cv-page button.cv-download { border: 0; font: inherit; font-weight: 700; cursor: pointer; text-align: start; }
-.cv-page button.cv-download:disabled { opacity: .65; cursor: progress; }
+
+/* Shared action component: portfolio case links and CV actions. */
+:is(.editorial-home, .cv-page) .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 24px;
+  min-height: 45px;
+  max-inline-size: 100%;
+  font: 700 15px/1.55 var(--sans);
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+:is(.editorial-home, .cv-page) .action:hover:not(:disabled) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--ink);
+}
+:is(.editorial-home, .cv-page) .action.secondary {
+  background: transparent;
+  color: var(--gray);
+}
+:is(.editorial-home, .cv-page) .action.secondary:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+:is(.editorial-home, .cv-page) .action .icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+:is(.editorial-home, .cv-page) .action:disabled { opacity: .48; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.editorial-home, .cv-page) .action { transition: none; }
+}
+@media print {
+  .cv-page .action { display: none !important; }
+}

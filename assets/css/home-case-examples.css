@@ -208,3 +208,120 @@
     font-weight: 750;
   }
 }
+
+.nps-preview {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  margin: 0;
+  background: var(--paper);
+  border-color: var(--hair);
+  color: var(--ink);
+}
+
+.nps-preview-title {
+  margin: 0;
+  font: 400 clamp(1.25rem, 2.2vw, 1.75rem)/1.25 var(--serif);
+}
+
+.nps-preview-note {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.nps-preview-unit,
+.nps-preview-legend-heading {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.nps-preview-chart {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.4rem 0.5rem;
+  margin-block: 0.35rem 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.nps-preview-axis {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-block: -0.55em;
+  text-align: end;
+  line-height: 1.1;
+}
+
+.nps-preview .nps-preview-plot {
+  height: clamp(8rem, 14vw, 11.5rem);
+  overflow: visible;
+  fill: none;
+}
+
+.nps-preview-plot polyline,
+.nps-preview-gridlines {
+  vector-effect: non-scaling-stroke;
+}
+
+.nps-preview-plot polyline,
+.nps-preview-legend path {
+  stroke-width: 2;
+}
+
+.nps-preview-gridlines {
+  stroke: var(--hair);
+}
+
+.nps-preview-months {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.nps-preview-legend {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.nps-preview-legend li {
+  display: grid;
+  grid-template-columns: 1.875rem minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nps-preview-legend svg {
+  fill: none;
+}
+
+.nps-preview-legend strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.nps-preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  width: fit-content;
+  padding-block: 0.4rem;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.nps-preview-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

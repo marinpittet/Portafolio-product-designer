@@ -95,6 +95,6 @@ Usa `--editorial-figure-inset` para el espacio interior de una figura contenida 
 
 ## Navegación de producción
 
-La hoja `assets/css/navigation.css` utiliza tres variantes: móvil por debajo de 599 px, tablet desde 599 px y escritorio desde 1024 px. Los cortes editoriales se mantienen independientes. Los enlaces y botones de menú tienen un área mínima de 44 px, con excepción del selector de idioma. El estado activo combina peso 700, verde oscuro e indicador de 3 px. Los separadores agrupan funciones y el foco visible usa un contorno verde de 2 px.
+La hoja `assets/css/navigation.css` utiliza tres variantes: móvil por debajo de 599 px, tablet desde 599 px y escritorio desde 1024 px. Los cortes editoriales se mantienen independientes. Los enlaces y botones de menú tienen un área mínima de 44 px, con excepción del selector de idioma. El estado activo combina peso 700, verde oscuro e indicador de 3 px. En el subíndice lateral de Inicio, la ficha activa usa el verde oscuro y el peso 700. El indicador se aplica al enlace padre «Casos de estudio». Los separadores agrupan funciones y el foco visible usa un contorno verde de 2 px.
 
 El CV se enlaza desde Sobre mí y comparte la cabecera de los casos. Sus encabezados informativos contienen títulos de módulo y el teléfono usa cifras de caja alta.

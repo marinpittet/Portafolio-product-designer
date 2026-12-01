@@ -61,7 +61,7 @@
   color: var(--nav-green);
   font-weight: 700;
 }
-.site-nav .nav-links a[aria-current]::after, .tablet-links > :is([aria-current], .is-current)::after,
+.site-nav .nav-links > a[aria-current]::after, .tablet-links > :is([aria-current], .is-current)::after,
 .home-nav-panel a[aria-current]::after, .chapter-nav a[aria-current]::after {
   content: "";
   position: absolute;

@@ -1,64 +1,79 @@
 (() => {
 "use strict";
 const h=window.REPORT_APP;
-const {data,copy,anchor,t,ui,label,params,isPrint,n,percent,signed,rate,month,date,esc,pick,section,heading,note,table,chart,example,select,button,countBase,details,$,all,urlState}=h;
+const {data,copy,anchor,t,ui,label,params,isPrint,n,percent,signed,rate,month,date,esc,pick,section,heading,note,table,example,select,button,countBase,details,$,all,urlState,icon,trend,axisDate,swatch,mountTrends,inspectTrend,detailMetrics,heatLevel,heatLegend}=h;
 const current=data.monthly[anchor].qualitative;
 const categories=Object.keys(current.categories);
 const stages=Object.keys(current.stages);
 const flowIds=Object.keys(data.labels.flow);
 const patterns=data.pulse.patterns;
 const display=["columns","bars","table"];
+const defaults=[...data.patterns].sort((a,b)=>b.series.at(-1).count-a.series.at(-1).count).slice(0,5).map(x=>x.id);
 const defaultGrain=isPrint||matchMedia("(width < 800px)").matches?"week":"day";
-const initial={category:"technical",stage:"checkout",heat:"technical",flow:"all",pulseStage:"all",grain:defaultGrain,mode:"absolute",categoryView:"columns",stageView:"columns"};
-const valid={category:categories,stage:stages,heat:categories,flow:flowIds,pulseStage:["all",...stages],grain:["day","week","month"],mode:["absolute","relative"],categoryView:display,stageView:display};
+const initial={category:"technical",stage:"checkout",heat:"technical",flow:"all",pulseStage:"all",grain:defaultGrain,mode:"absolute",categoryView:"columns",stageView:"columns",categoryMode:"relative",stageMode:"relative"};
+const valid={category:categories,stage:stages,heat:categories,flow:flowIds,pulseStage:["all",...stages],grain:["day","week","month"],mode:["absolute","relative"],categoryView:display,stageView:display,categoryMode:["absolute","relative"],stageMode:["absolute","relative"]};
 const state={...initial};
 for(const [key,values] of Object.entries(valid)){
   if(!isPrint&&values.includes(params.get(key)))state[key]=params.get(key);
 }
-let selected=isPrint?patterns:(params.get("patterns")||"payment_error").split(",").filter(id=>patterns.includes(id));
-selected=[...new Set(selected)];
-if(!selected.length)selected=[patterns[0]];
+const stored=(key,values,fallback)=>!isPrint&&values.includes(params.get(key))?params.get(key):fallback;
+let pulseGrain=state.grain==="month"?stored("pulseGrain",["day","week"],defaultGrain):state.grain;
+let pulseMode=stored("pulseMode",valid.mode,state.grain!=="month"?state.mode:"absolute");
+let historyMode=stored("historyMode",valid.mode,state.grain==="month"&&params.has("mode")&&!isPrint?state.mode:"relative");
+const picked=isPrint?defaults:[...new Set((params.get("patterns")||"").split(",").filter(id=>patterns.includes(id)))];
+let selected=picked.length?picked:[...defaults];
+let activePattern=selected.includes(params.get("patternDetail"))?params.get("patternDetail"):selected[0];
+let inspectedPeriod=isPrint?null:params.get("period");
+let pulseRows=[];
+let lastStoredPeriod=inspectedPeriod;
 const countColumn=ui("count")+" / "+ui("base");
 const header=(group)=>[group==="stage"?ui("stage"):t("Categoría","Category"),countColumn,"%",ui("severity"),ui("critical")];
 const facts=x=>[countBase(x),percent(x.pct),signed(x.mean_severity,2),n(x.critical_comments)];
 const choices=(group,ids)=>ids.map(id=>[id,label(group,id)]);
 function categoryStage(group){
-  const isStage=group==="stage";
-  const items=isStage?current.stages:current.categories;
+  const items=group==="stage"?current.stages:current.categories;
   const ids=Object.keys(items);
   const mode=state[group+"View"];
-  const max=Math.max(1,...ids.map(id=>items[id].pct));
+  const absolute=state[group+"Mode"]==="absolute";
+  const value=id=>absolute?items[id].count:items[id].pct;
+  const format=absolute?n:percent;
+  const maxValue=Math.max(...ids.map(value));
+  const order=10**Math.floor(Math.log10(maxValue||1));
+  const max=Math.ceil(maxValue/order)*order||1;
   if(mode==="table")return table(header(group),ids.map(id=>[button(esc(label(group,id)),'data-group="'+group+'" data-value="'+id+'" aria-pressed="'+(id===state[group])+'"'),...facts(items[id])]),month(anchor));
-  return '<div class="'+(mode==="columns"?"vchart":"bars choice-bars")+'">'+ids.map((id,i)=>{
-    const text=label(group,id), pct=percent(items[id].pct);
-    const fill=(mode==="columns"?"height":"width")+":"+100*items[id].pct/max+"%";
-    const bar='<span class="'+(mode==="columns"?"vtrack":"track")+'" aria-hidden="true"><i style="'+fill+'"></i></span>';
-    const body=mode==="columns"?'<span>'+pct+'</span>'+bar+'<span>'+(i+1)+'</span>':'<span>'+esc(text)+'</span>'+bar+'<span>'+pct+'</span>';
-    return button(body,'data-group="'+group+'" data-value="'+id+'" aria-pressed="'+(id===state[group])+'" aria-label="'+esc(text+" · "+pct)+'"');
-  }).join("")+'</div>'+(mode==="columns"?note(ids.map((id,i)=>(i+1)+" "+esc(label(group,id))).join(" · ")):"")+
-    note("0 % – "+percent(max)+" · "+countColumn+" "+n(current.global.c));
+  return '<div class="friction-chart display-'+mode+'">'+ids.map(id=>{
+    const name=label(group,id), text=format(value(id));
+    const bar='<span class="friction-track" aria-hidden="true"><i style="--magnitude:'+(100*value(id)/max)+'%"></i></span>';
+    return button('<span class="friction-value">'+text+'</span>'+bar+'<span class="friction-label">'+esc(name)+'</span>',
+      'data-group="'+group+'" data-value="'+id+'" aria-pressed="'+(id===state[group])+'" aria-label="'+esc(name+" · "+text+" · "+countBase(items[id]))+'"');
+  }).join("")+'</div>'+note(format(0)+" – "+format(max)+" · "+esc(absolute?ui("count"):label("mode","relative"))+" · "+ui("base")+" "+n(current.global.c));
+}
+function factMetrics(item){
+  return detailMetrics([[ui("count"),n(item.count),ui("base")+" "+n(item.base)],
+    [label("mode","relative"),percent(item.pct)],[ui("severity"),signed(item.mean_severity,2)],[ui("critical"),n(item.critical_comments)]]);
 }
 function breakdown(group){
   const id=state[group], isStage=group==="stage";
   const item=isStage?current.stages[id]:current.categories[id];
-  const trend=data.months.map(m=>[month(m,true),data.monthly[m].qualitative[group==="stage"?"stages":"categories"][id].pct]);
+  const observations=data.months.map(m=>data.monthly[m].qualitative[isStage?"stages":"categories"][id]);
   const related=isStage?current.heatmap[id]:Object.fromEntries(stages.map(stage=>[stage,current.heatmap[stage][id]]));
   const other=isStage?"category":"stage";
-  const history=chart(trend,{title:ui("history"),unit:"%",format:percent});
-  return heading(esc(label(group,id)))+table(header(group),[[esc(label(group,id)),...facts(item)]],month(anchor))+
-    history+table(header(other),Object.entries(related).map(([key,x])=>[esc(label(other,key)),...facts(x)]),ui("detail"))+
+  const history=trend({id:group+"-history",title:ui("history"),periods:data.months,unit:label("mode","relative"),format:percent,
+    series:[{id,label:label(group,id),color:0,points:observations.map(x=>({value:x.pct,count:x.count,base:x.base}))}]});
+  return heading(esc(label(group,id)))+factMetrics(item)+
+    history+details(t("Cruces y valores exactos","Pairings and exact values"),table(header(other),Object.entries(related).map(([key,x])=>[esc(label(other,key)),...facts(x)]),ui("detail")),isPrint)+
     details(ui("show_quotes"),example(data.examples[isStage?"stages":"categories"][id])+note(esc(ui("quote"))));
 }
 function heatmap(){
   const max=Math.max(...stages.flatMap(s=>categories.map(c=>current.heatmap[s][c].count)));
   return table([ui("stage"),...categories.map(c=>esc(label("category",c)))],stages.map(s=>[esc(label("stage",s)),...categories.map(c=>{
     const x=current.heatmap[s][c];
-    return button(percent(x.pct),'class="s'+Math.max(1,Math.ceil(x.count*4/max))+'" data-heat-stage="'+s+'" data-heat-category="'+c+'" aria-pressed="'+(s===state.stage&&c===state.heat)+'" aria-label="'+esc(label("stage",s)+" · "+label("category",c)+" · "+countBase(x)+" · "+percent(x.pct))+'"');
-  })]),t("Etapa × categoría · base de comentarios utilizables en octubre","Stage × category · usable October comments"),"heat");
+    return button("<strong>"+percent(x.pct)+"</strong><small>"+n(x.count)+"</small>",'class="heatspot '+heatLevel(x.count,max)+'" data-heat-stage="'+s+'" data-heat-category="'+c+'" aria-pressed="'+(s===state.stage&&c===state.heat)+'" aria-label="'+esc(label("stage",s)+" · "+label("category",c)+" · "+countBase(x)+" · "+percent(x.pct))+'"');
+  })]),t("Etapa × categoría · base de comentarios utilizables en octubre","Stage × category · usable October comments"),"heat-matrix journey-heat")+heatLegend(0,max,n,{zero:true})+note(t("Escala cromática en comentarios únicos por cruce.","Colour scale in unique comments per pairing."));
 }
 function heatDetail(){
   const title=label("stage",state.stage)+" · "+label("category",state.heat);
-  return table(header("stage"),[[esc(title),...facts(current.heatmap[state.stage][state.heat])]],ui("detail"));
+  return heading(esc(title))+factMetrics(current.heatmap[state.stage][state.heat]);
 }
 function patternRanking(){
   return table([ui("pattern"),t("Tendencia","Trend"),countColumn,"%",ui("severity"),ui("critical")],data.patterns.map(item=>{
@@ -66,38 +81,88 @@ function patternRanking(){
     return [esc(label("pattern",item.id)),esc(label("trend",item.trend)),countBase(x),percent(x.pct),signed(item.severity,2),n(item.critical)];
   }),month(anchor));
 }
-function pulse(){
-  const {grain,flow,pulseStage,mode}=state;
-  const rows=data.pulse.rows.filter(x=>x.grain===grain&&x.flow===flow&&x.stage===pulseStage);
-  const relative=mode==="relative", fmt=relative?percent:n;
-  const localized=period=>grain==="month"?month(period,true):date(period);
-  const colors=Object.fromEntries(patterns.map((id,i)=>[id,i]));
-  const scope=label("flow",flow)+" · "+label("stage",pulseStage)+" · "+label("grain",grain)+" · "+label("mode",mode);
-  const maximum=Math.max(relative?1:2,...rows.flatMap(row=>selected.map(id=>row.base?(relative?rate(row.counts[id],row.base):row.counts[id]):0)));
-  const graphs=selected.map(id=>{
-    const item=data.patterns.find(x=>x.id===id);
-    const title=label("pattern",id);
-    const values=rows.map(row=>[localized(row.period),row.base?(relative?rate(row.counts[id],row.base):row.counts[id]):null]);
-    const history=chart(item.series.map(row=>[month(row.month,true),row.pct]),{title:ui("history")+" · "+title,unit:"%",format:percent,color:colors[id]});
-    return '<div class="pulse-series">'+heading(esc(title))+note(esc(pick(copy.pattern_notes[id])))+
-      (grain==="month"&&!isPrint?"":history)+(values.some(([,v])=>v!==null)?chart(values,{title,format:fmt,unit:label("mode",mode),upper:maximum,color:colors[id]}):note(esc(ui("no_data"))))+
-      details(ui("show_quotes"),note(t("Fragmento seleccionado de octubre. La cita se conserva al cambiar los filtros.","Selected October excerpt. The excerpt stays the same when filters change."))+example(item.example))+'</div>';
-  }).join("");
-  const rowsTable=table([label("grain",grain),ui("base"),...selected.map(id=>esc(label("pattern",id)))],
-    rows.map(row=>[localized(row.period),n(row.base),...selected.map(id=>row.base?fmt(relative?rate(row.counts[id],row.base):row.counts[id]):ui("no_data"))]),scope);
-  return note(esc(scope))+note(esc(pulseStage==="all"?t("Base: comentarios utilizables del flujo seleccionado, con o sin etapa atribuida.","Base: usable comments in the selected flow, including comments without an attributed stage."):ui("stage_denominator")))+note(esc(ui("overlap")))+graphs+details(ui("table"),rowsTable);
+const valueAt=(row,id,mode)=>row.base?(mode==="relative"?rate(row.counts[id],row.base):row.counts[id]):null;
+const modeNow=()=>state.grain==="month"?historyMode:pulseMode;
+const modeFormat=()=>modeNow()==="relative"?percent:n;
+function pulseMetrics(index){
+  const item=pulseRows[index], before=pulseRows[index-1];
+  if(!item)return note(esc(ui("no_data")));
+  const val=valueAt(item,activePattern,modeNow());
+  const prev=before?valueAt(before,activePattern,modeNow()):null;
+  const peak=pulseRows.filter(row=>row.base).reduce((best,row)=>
+    !best||valueAt(row,activePattern,modeNow())>valueAt(best,activePattern,modeNow())?row:best,null);
+  const change=val==null||prev==null?"—":signed(val-prev,modeNow()==="relative"?1:0)+(modeNow()==="relative"?" pp":"");
+  return '<div class="pulse-reading"><strong>'+esc(label("pattern",activePattern))+'</strong><span>'+esc(axisDate(item.period))+'</span></div>'+
+    detailMetrics([[ui("count"),item.base?n(item.counts[activePattern]):"—",ui("base")+" "+n(item.base)],
+      [label("mode","relative"),percent(valueAt(item,activePattern,"relative"))],
+      [t("Máximo del intervalo","Peak in range"),peak?modeFormat()(valueAt(peak,activePattern,modeNow())):"—",peak?axisDate(peak.period):""],
+      [t("Cambio frente al tramo anterior","Change vs previous interval"),change]]);
 }
+function pulseHeat(rows,periods,mode,format){
+  const max=Math.max(1,...rows.flatMap(row=>selected.map(id=>valueAt(row,id,mode)??0)));
+  const matrix=table([ui("pattern"),...periods.map(period=>esc(axisDate(period,true)))],selected.map(id=>[
+    swatch(patterns.indexOf(id))+esc(label("pattern",id)),...rows.map((row,i)=>{
+      const value=valueAt(row,id,mode);
+      const content=value==null?"—":format(value);
+      const read=label("pattern",id)+" · "+axisDate(row.period)+" · "+(value==null?ui("no_data")+" · "+ui("base")+" 0":content+" · "+n(row.counts[id])+" / "+n(row.base));
+      return isPrint?'<span class="heatspot '+heatLevel(value,max)+'">'+content+'</span>':
+        button(content,'class="heatspot '+heatLevel(value,max)+'" data-pulse-cell="'+i+'" data-pulse-pattern="'+id+'" aria-pressed="false" aria-label="'+esc(read)+'"');
+    })
+  ]),t("Mapa temporal · patrones por período","Temporal heatmap · patterns by period"),"heat-matrix temporal-heat");
+  return matrix+heatLegend(0,max,format,{zero:true,missing:true});
+}
+function pulseEvidence(){
+  const items=isPrint?selected:[activePattern];
+  return items.map(id=>{
+    const item=data.patterns.find(x=>x.id===id);
+    return details(ui("show_quotes")+" · "+label("pattern",id),
+      note(esc(pick(copy.pattern_notes[id])))+example(item.example)+note(t("Ejemplo general del patrón, seleccionado en octubre. Su relación con el flujo, la etapa o la fecha filtrada no está verificada.","General pattern example selected in October. Its relationship to the filtered flow, stage or date has not been verified.")));
+  }).join("");
+}
+function pulse(){
+  const {grain,flow,pulseStage}=state;
+  const mode=modeNow(), format=modeFormat();
+  const rows=data.pulse.rows.filter(x=>x.grain===grain&&x.flow===flow&&x.stage===pulseStage);
+  pulseRows=rows;
+  const periods=rows.map(x=>x.period);
+  const scope=label("flow",flow)+" · "+label("stage",pulseStage)+" · "+label("grain",grain);
+  const series=selected.map(id=>({id,label:label("pattern",id),color:patterns.indexOf(id),
+    points:rows.map(row=>({value:valueAt(row,id,mode),count:row.counts[id],base:row.base}))}));
+  const chartTitle=grain==="month"?ui("history"):ui("pulse")+" · "+month(anchor);
+  const graph=trend({id:"semantic-trend",title:chartTitle,periods,series,format,unit:label("mode",mode),
+    legend:"mobile",anchor:periods.includes(inspectedPeriod)?inspectedPeriod:periods.at(-1),active:selected.length===1?activePattern:null});
+  const denominator=pulseStage==="all"?t("Base: comentarios utilizables del flujo seleccionado, con o sin etapa atribuida.","Base: usable comments in the selected flow, including comments without an attributed stage."):ui("stage_denominator");
+  const index=periods.includes(inspectedPeriod)?periods.indexOf(inspectedPeriod):periods.length-1;
+  return note(esc(scope+" · "+denominator))+(rows.some(row=>row.base)?graph:note(esc(ui("no_data")))+graph)+
+    '<div id="pulse-metrics">'+pulseMetrics(index)+'</div><div id="pulse-heat">'+pulseHeat(rows,periods,mode,format)+'</div>'+
+    note(esc(ui("overlap")))+'<div id="pulse-evidence">'+pulseEvidence()+'</div>';
+}
+const viewLabel=(key)=>key==="month"?ui("history"):ui("pulse");
 function controls(){
-  const patternChecks=patterns.map(id=>'<label><input name="pattern" type="checkbox" value="'+id+'"'+(selected.includes(id)?" checked":"")+'>'+esc(label("pattern",id))+'</label>').join("");
-  return '<fieldset id="pattern-filter" class="pattern-options print-hide"><legend>'+esc(ui("pattern"))+'</legend>'+patternChecks+'</fieldset><div class="controls">'+
-    select("flow",ui("flow"),choices("flow",flowIds),state.flow)+
+  const legend=patterns.map(id=>button(swatch(patterns.indexOf(id))+esc(label("pattern",id)),'data-pattern-series="'+id+'" aria-pressed="'+selected.includes(id)+'"')).join("");
+  return '<div class="pulse-controls print-hide"><div class="view-toggle" aria-label="'+esc(t("Período","Period"))+'">'+
+    ["week","month"].map(key=>button(icon(key==="month"?"chart-line":"columns-3")+esc(viewLabel(key)),
+      'data-time-view="'+key+'" aria-pressed="'+(key==="month"?state.grain==="month":state.grain!=="month")+'"')).join("")+'</div>'+
+    '<div class="controls">'+select("flow",ui("flow"),choices("flow",flowIds),state.flow)+
     select("pulseStage",ui("stage"),choices("stage",["all",...stages]),state.pulseStage)+
     select("grain",t("Granularidad","Granularity"),choices("grain",valid.grain),state.grain)+
-    select("mode",t("Unidad","Unit"),choices("mode",valid.mode),state.mode)+button(esc(ui("reset")),'id="reset-pulse"')+'</div>';
+    select("mode",t("Unidad","Unit"),choices("mode",valid.mode),modeNow())+'</div>'+
+    '<details class="pattern-editor"'+(matchMedia("(width >= 800px)").matches?' open':'')+'><summary>'+esc(t("Series y detalle","Series and detail"))+'</summary><div id="pattern-filter" class="series-controls" aria-label="'+esc(ui("pattern"))+'">'+legend+'</div>'+
+    '<div id="pattern-actions" class="controls">'+select("patternDetail",ui("detail"),choices("pattern",selected),activePattern)+
+    button(esc(ui("all_patterns")),'data-pattern-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-pattern-action="isolate"')+
+    button(esc(ui("reset")),'data-pattern-action="reset" id="reset-pulse"')+'</div></details></div>';
 }
 function comparison(group){
-  return '<div class="controls">'+select(group+"View",t("Vista","View"),display.map(type=>[type,ui(type)]),state[group+"View"])+'</div>'+
-    '<div id="'+group+'-graph">'+categoryStage(group)+'</div><div class="surface" id="'+group+'-detail" aria-live="polite">'+breakdown(group)+'</div>';
+  const viewIcons={columns:"columns-3",bars:"chart-bar",table:"table-2"};
+  const displayControls='<div class="view-toggle" aria-label="'+esc(t("Representación","Representation"))+'">'+display.map(type=>
+    button(icon(viewIcons[type])+'<span>'+esc(ui(type))+'</span>','data-display-group="'+group+'" data-display="'+type+'" aria-pressed="'+(state[group+"View"]===type)+'"')).join("")+'</div>';
+  return '<div class="controls">'+displayControls+select(group+"Mode",t("Unidad","Unit"),choices("mode",valid.mode),state[group+"Mode"])+'</div>'+
+    '<div id="'+group+'-graph">'+categoryStage(group)+'</div><div class="analytic-detail" id="'+group+'-detail" aria-live="polite">'+breakdown(group)+'</div>';
+}
+function printHistory(){
+  const series=selected.map(id=>({id,label:label("pattern",id),color:patterns.indexOf(id),
+    points:data.patterns.find(item=>item.id===id).series.map(x=>({value:x.pct,count:x.count,base:x.base}))}));
+  return trend({id:"semantic-history-print",title:ui("history"),periods:data.months,series,format:percent,unit:label("mode","relative")});
 }
 function friction(){
   const ranking=stages.flatMap(stage=>categories.map(c=>[stage,c,current.heatmap[stage][c]])).sort((a,b)=>b[2].count-a[2].count).slice(0,3);
@@ -106,28 +171,71 @@ function friction(){
     [t("Temas comerciales","Commercial topics"),...facts(current.commercial)],
     ...Object.entries(current.tags).map(([id,x])=>[esc(label("tag",id)),...facts(x)])
   ],month(anchor));
-  return section(7,comparison("category")+top+cross)+section(8,patternRanking()+(isPrint?"":controls())+
-    '<div id="pulse-view">'+pulse()+'</div><div id="pulse-status" class="sr-only" role="status"></div>')+
+  return section(7,comparison("category")+details(t("Cruces principales y señales transversales","Leading pairings and cross-cutting signals"),top+cross))+section(8,(isPrint?printHistory():controls())+
+    '<div id="pulse-view">'+pulse()+'</div>'+details(t("Diagnóstico por patrón en octubre","October diagnosis by pattern"),patternRanking())+'<div id="pulse-status" class="sr-only" role="status"></div>')+
     section(9,comparison("stage")+note(esc(ui("unattributed"))+" · "+countBase(current.unattributed))+'<div id="heatmap">'+heatmap()+'</div><div id="heat-detail" aria-live="polite">'+heatDetail()+'</div>');
 }
 function refreshSelections(group){
   $("#"+group+"-detail").innerHTML=breakdown(group);
+  mountTrends($("#"+group+"-detail"));
   for(const el of all("[data-group]"))el.setAttribute("aria-pressed",String(el.dataset.value===state[el.dataset.group]));
   for(const el of all("[data-heat-stage]"))el.setAttribute("aria-pressed",String(el.dataset.heatStage===state.stage&&el.dataset.heatCategory===state.heat));
   $("#heat-detail").innerHTML=heatDetail();
 }
+function setReadout(index){
+  const next=pulseRows[index]?.period;
+  if(!next)return;
+  inspectedPeriod=next;
+  $("#pulse-metrics").innerHTML=pulseMetrics(index);
+  for(const cell of all("[data-pulse-cell]")){
+    const current=Number(cell.dataset.pulseCell)===index;
+    cell.classList.toggle("current-period",current);
+    cell.setAttribute("aria-pressed",String(current&&cell.dataset.pulsePattern===activePattern));
+  }
+}
+function persistPulse(reset=false){
+  urlState({
+    flow:reset?null:state.flow,pulseStage:reset?null:state.pulseStage,grain:reset?null:state.grain,mode:reset?null:modeNow(),
+    patterns:reset?null:selected.join(","),patternDetail:reset?null:activePattern,period:reset?null:inspectedPeriod,
+    pulseGrain:reset?null:pulseGrain,pulseMode:reset?null:pulseMode,historyMode:reset?null:historyMode
+  });
+  lastStoredPeriod=inspectedPeriod;
+}
+function mountPulse(){
+  mountTrends($("#pulse-view"));
+  const graph=$("#semantic-trend");
+  setReadout(Number(graph.dataset.index));
+  graph.addEventListener("trend-inspected",event=>setReadout(event.detail.index));
+  graph.addEventListener("focusout",()=>{if(lastStoredPeriod!==inspectedPeriod)persistPulse();});
+  $(".trend-plot",graph).addEventListener("click",()=>persistPulse());
+  graph.addEventListener("pointerleave",()=>{if(lastStoredPeriod!==inspectedPeriod)persistPulse();});
+}
 function refreshPulse(reset=false){
+  for(const el of all("[data-pattern-series]"))el.setAttribute("aria-pressed",String(selected.includes(el.dataset.patternSeries)));
+  for(const el of all("[data-time-view]"))el.setAttribute("aria-pressed",String(el.dataset.timeView==="month"?state.grain==="month":state.grain!=="month"));
+  for(const id of ["flow","pulseStage","grain"])$("#"+id).value=state[id];
+  $("#mode").value=modeNow();
+  $("#patternDetail").replaceChildren(...choices("pattern",selected).map(([id,name])=>new Option(name,id,false,id===activePattern)));
   $("#pulse-view").innerHTML=pulse();
-  $("#pulse-status").textContent=ui("selection")+" · "+selected.map(id=>label("pattern",id)).join(", ")+" · "+label("flow",state.flow)+" · "+label("stage",state.pulseStage);
-  const keys=["flow","pulseStage","grain","mode"];
-  urlState({...Object.fromEntries(keys.map(key=>[key,reset?null:state[key]])),patterns:reset?null:selected.join(",")});
+  mountPulse();
+  $("#pulse-status").textContent=ui("selection")+" · "+selected.map(id=>label("pattern",id)).join(", ");
+  persistPulse(reset);
 }
 function bindFriction(){
-  for(const group of ["category","stage"]){
-    $("#"+group+"View").addEventListener("change",event=>{
-      state[group+"View"]=event.target.value;
+  for(const control of all("[data-display-group]")){
+    control.addEventListener("click",()=>{
+      const {displayGroup:group,display}=control.dataset;
+      state[group+"View"]=display;
+      for(const toggle of all('[data-display-group="'+group+'"]'))toggle.setAttribute("aria-pressed",String(toggle===control));
       $("#"+group+"-graph").innerHTML=categoryStage(group);
-      urlState({[group+"View"]:event.target.value});
+      urlState({[group+"View"]:display});
+    });
+  }
+  for(const group of ["category","stage"]){
+    $("#"+group+"Mode").addEventListener("change",event=>{
+      state[group+"Mode"]=event.target.value;
+      $("#"+group+"-graph").innerHTML=categoryStage(group);
+      urlState({[group+"Mode"]:event.target.value});
     });
     $("#"+group+"-graph").addEventListener("click",event=>{
       const control=event.target.closest("[data-value]");
@@ -145,22 +253,63 @@ function bindFriction(){
     refreshSelections("stage");
     urlState({stage:state.stage,heat:state.heat});
   });
-  $("#pattern-filter").addEventListener("change",event=>{
-    const checked=all("input[name=pattern]:checked").map(el=>el.value);
-    if(!checked.length){event.target.checked=true;return;}
-    selected=checked;
+  $("#pattern-filter").addEventListener("click",event=>{
+    const id=event.target.closest("button")?.dataset.patternSeries;
+    if(!id)return;
+    if(selected.includes(id)){
+      if(selected.length===1)return;
+      selected=selected.filter(value=>value!==id);
+      if(id===activePattern)activePattern=selected[0];
+    }else{
+      selected=patterns.filter(value=>value===id||selected.includes(value));
+      activePattern=id;
+    }
+    refreshPulse();
+  });
+  $("#patternDetail").addEventListener("change",event=>{
+    activePattern=event.target.value;
+    $("#pulse-evidence").innerHTML=pulseEvidence();
+    const index=Number($("#semantic-trend").dataset.index);
+    inspectTrend("semantic-trend",index,activePattern);
+    setReadout(index);
+    persistPulse();
+  });
+  for(const el of all("[data-pattern-action]"))el.addEventListener("click",()=>{
+    const action=el.dataset.patternAction;
+    if(action==="reset"){
+      selected=[...defaults];
+      activePattern=selected[0];
+      for(const id of ["flow","pulseStage","grain"])state[id]=initial[id];
+      pulseGrain=state.grain;pulseMode="absolute";historyMode="relative";inspectedPeriod=null;
+    }else selected=action==="all"?[...patterns]:[activePattern];
+    refreshPulse(action==="reset");
+  });
+  for(const el of all("[data-time-view]"))el.addEventListener("click",()=>{
+    state.grain=el.dataset.timeView==="month"?"month":pulseGrain;
+    inspectedPeriod=null;
     refreshPulse();
   });
   for(const id of ["flow","pulseStage","grain","mode"])$("#"+id).addEventListener("change",event=>{
-    state[id]=event.target.value;
+    const value=event.target.value;
+    if(id==="mode"){
+      if(state.grain==="month")historyMode=value;
+      else pulseMode=value;
+    }else{
+      state[id]=value;
+      if(id==="grain"){if(value!=="month")pulseGrain=value;inspectedPeriod=null;}
+    }
     refreshPulse();
   });
-  $("#reset-pulse").addEventListener("click",()=>{
-    selected=[patterns[0]];
-    for(const id of ["flow","pulseStage","grain","mode"])$("#"+id).value=state[id]=initial[id];
-    for(const el of all("input[name=pattern]"))el.checked=selected.includes(el.value);
-    refreshPulse(true);
+  $("#pulse-view").addEventListener("click",event=>{
+    const cell=event.target.closest("[data-pulse-cell]");
+    if(!cell)return;
+    activePattern=cell.dataset.pulsePattern;
+    $("#patternDetail").value=activePattern;
+    $("#pulse-evidence").innerHTML=pulseEvidence();
+    inspectTrend("semantic-trend",Number(cell.dataset.pulseCell),activePattern);
+    persistPulse();
   });
+  mountPulse();
 }
 Object.assign(h,{friction,bindFriction});
 })();

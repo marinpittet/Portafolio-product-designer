@@ -36,34 +36,20 @@ const paragraph=(text)=>'<p class="body-copy">'+text+'</p>';
 const heading=(text)=>'<h3 class="editorial-module-title">'+text+'</h3>';
 function section(i,content){
   const item=copy.sections[i-1];
-  return '<section id="section-'+i+'" aria-labelledby="title-'+i+'"><header class="section-head"><p class="overline">'+String(i).padStart(2,"0")+'</p><h2 id="title-'+i+'" class="editorial-chapter-title">'+esc(pick(item.title))+'</h2><p class="deck">'+esc(pick(item.headline))+'</p></header>'+
-    paragraph(esc(pick(item.lead)))+content+item.blocks.map(block=>heading(esc(pick(block.title)))+paragraph(esc(pick(block.body)))).join("")+'</section>';
+  const blocks=item.blocks.map(block=>'<div>'+heading(esc(pick(block.title)))+paragraph(esc(pick(block.body)))+'</div>').join("");
+  const context='<div class="section-context">'+blocks+'</div>';
+  const disclosure=i===1||i===13||isPrint?context:
+    '<details class="section-disclosure"><summary>'+esc(t("Lectura y contexto","Reading and context"))+'</summary>'+context+'</details>';
+  return '<section id="section-'+i+'" aria-labelledby="title-'+i+'"><header class="section-head"><p class="overline">'+String(i).padStart(2,"0")+'</p><h2 id="title-'+i+'" tabindex="-1" class="editorial-chapter-title">'+esc(pick(item.title))+'</h2><p class="deck">'+esc(pick(item.headline))+'</p></header>'+
+    (i===1?content+paragraph(esc(pick(item.lead))):paragraph(esc(pick(item.lead)))+content)+disclosure+'</section>';
 }
+const details=(summary,body,open=isPrint)=>'<details'+(open?' open':'')+'><summary>'+esc(summary)+'</summary>'+body+'</details>';
 const countBase=x=>x.count==null?no:n(x.count)+" / "+n(x.base);
 function table(heads,rows,caption,klass=""){
   return '<div class="table-wrap '+klass+'" tabindex="0" role="region" aria-label="'+esc(caption)+'"><table><caption>'+esc(caption)+'</caption><thead><tr>'+heads.map(x=>'<th scope="col">'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i===0?'<th scope="row">'+x+'</th>':'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
 }
 function bars(items,fmt=n,max=100){
   return '<div class="bars" role="list">'+items.map(([label,v])=>'<div class="hbar" role="listitem"><span>'+esc(label)+'</span><span class="track" aria-hidden="true"><i style="width:'+Math.min(100,Math.max(0,100*(v||0)/max))+'%"></i></span><span>'+fmt(v)+'</span></div>').join("")+'</div>';
-}
-function chart(points,options={}){
-  const {title="",unit="",ticks=null,markers=[],format=n,lower=0,upper=null,axisLabels=true,color=0}=options;
-  const length=points.length;
-  const compact=isPrint?false:matchMedia("(width < 800px)").matches;
-  const cw=compact?356:644, start=compact?46:54, end=cw-30;
-  const high=upper??(format===percent?Math.max(1,...points.map(p=>p[1]||0)):Math.max(2,...points.map(p=>p[1]||0)));
-  const cuts=ticks||[lower,(high+lower)/2,high];
-  const x=(index)=>start+index*(end-start)/Math.max(1,length-1);
-  const y=(v)=>196-168*(v-lower)/Math.max(1,high-lower);
-  const segs=[];let seg=[];
-  points.forEach((p,i)=>{if(p[1]==null){if(seg.length) segs.push(seg);seg=[];}else seg.push([x(i),y(p[1])]);});
-  if(seg.length) segs.push(seg);
-  return '<figure class="chart series-'+color+'"><figcaption>'+esc(title)+'</figcaption><svg viewBox="0 0 ' +cw+' 234" role="img" aria-label="'+esc(title+" · "+unit)+
-    '">'+cuts.map(v=>'<line class="axis" x1="'+start+'" x2="'+end+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(start-8)+'" y="'+(y(v)+5)+'" text-anchor="end">'+format(v)+'</text>').join("")+
-    markers.map(([index,label])=>'<line class="mark" x1="'+x(index)+'" x2="'+x(index)+'" y1="20" y2="196"/><text x="'+(x(index)+5)+'" y="18">'+esc(label)+'</text>').join("")+
-    segs.map(a=>'<polyline class="series" points="'+a.map(p=>p.join(",")).join(" ")+'"/>').join("")+
-    points.map((p,i)=>(p[1]==null?"":'<circle class="point" cx="'+x(i)+'" cy="'+y(p[1])+'" r="4"/>')+
-      (axisLabels&&(length<10 || i%(compact?10:5)===0 || i===length-1)?'<text x="'+x(i)+'" y="220" text-anchor="middle">'+esc(p[0])+"</text>":"")).join("")+'</svg></figure>';
 }
 function example(item){
   return item?'<blockquote><em>“'+esc(pick(item.excerpt))+'”</em></blockquote>':"";
@@ -82,32 +68,46 @@ function urlState(patch){
   syncLanguage();
 }
 function syncLanguage(){
-  const dest=new URL(location.href);
-  if(english) dest.searchParams.delete("lang"); else dest.searchParams.set("lang","en");
-  $("#lang").href=dest.href;
+  const anchors=all(".language-switch a");
+  for(const item of anchors){
+    const dest=new URL(location.href);
+    if(item.lang==="es")dest.searchParams.delete("lang");else dest.searchParams.set("lang","en");
+    item.href=dest.href;
+  }
+}
+function icon(name,className="navIcon"){
+  return '<svg class="'+className+'" aria-hidden="true" focusable="false"><use href="'+base+'assets/icons/sprite.svg#'+name+'"></use></svg>';
 }
 function setup(){
   document.documentElement.lang=english?"en":"es";
   document.title=(isPrint?t("Informe NPS · PDF","NPS report · PDF"):pick(pages[page].title))+" · "+t("Informe evolutivo NPS","NPS trend report");
   $(".skip").textContent=t("Saltar al contenido","Skip to content");
-  const isQA=location.pathname.toLowerCase().includes("/test-qa/nps-report/");
-  if(isQA&&location.protocol!=="file:"){
-    $(".brand").href=base+"../"+(english?"index.en.html":"index.html");
-    const portfolio=$(".portfolio-back");
-    portfolio.href=english?base+"../analisis-ia/index.en.html#demostracion":base+"../analisis-ia/index.html#demostracion";
-    portfolio.hidden=false;
-    portfolio.textContent=t("Volver al caso","Back to case");
+  const home=$(".topbar .brand");
+  home.href=base+"../"+(english?"index.en.html":"index.html")+"#/";
+  home.setAttribute("aria-label",t("Ir al inicio del portafolio","Go to portfolio home"));
+  const back=$(".topbar .back-link"), backTitle=t("Volver al caso","Back to case");
+  back.href=base+"../analisis-ia/"+(english?"index.en.html":"index.html")+"#demostracion";
+  back.setAttribute("aria-label",backTitle);
+  $(".back-label-desktop",back).textContent=backTitle;
+  $(".back-label-mobile",back).textContent=t("Volver","Back");
+  $(".language-switch").setAttribute("aria-label",t("Idioma","Language"));
+  for(const item of all(".language-switch a")){
+    item.toggleAttribute("data-report-language",item.lang!==document.documentElement.lang);
+    if(item.lang===document.documentElement.lang)item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
   }
-  $("#lang").textContent=english?"ES":"EN";
-  $("#lang").lang=english?"es":"en";
-  $("#lang").hreflang=english?"es":"en";
-  $(".topbar nav").setAttribute("aria-label",t("Portafolio e idioma","Portfolio and language"));
-  $("#lang").setAttribute("aria-label",t("Leer en inglés","Read in Spanish"));
   syncLanguage();
   window.addEventListener("hashchange",syncLanguage);
-  const menu=(short)=>routes.map(r=>'<li><a href="'+link(r)+'"'+(r===page?' aria-current="page"':'')+'><svg class="navIcon" aria-hidden="true"><use href="'+base+'assets/icons/sprite.svg#'+pages[r].icon+'"></use></svg>'+esc(pick(short?pages[r].short:pages[r].title))+'</a></li>').join("");
+  const subsections=pages[page]?.sections.map(i=>'<li><a data-section="'+i+'" href="#section-'+i+'"><span aria-hidden="true">'+String(i).padStart(2,"0")+'</span>'+esc(pick(copy.sections[i-1].title))+'</a></li>').join("")||"";
+  const menu=(short)=>routes.map(r=>'<li><a href="'+link(r)+'"'+(r===page?' aria-current="page"':'')+'>'+icon(pages[r].icon)+esc(pick(short?pages[r].short:pages[r].title))+'</a>'+
+    (!short&&r===page?'<ul class="report-subindex">'+subsections+'</ul>':"")+'</li>').join("");
   all("[data-nav]").forEach(node=>{node.setAttribute("aria-label",t("Páginas del informe","Report pages"));node.innerHTML="<ul>"+menu(node.classList.contains("subnav"))+"</ul>";});
-  $(".rail .overline").textContent=t("Informe NPS","NPS report");
+  $(".report-rail .rail-label").textContent=t("Informe NPS","NPS report");
+  const context=$(".report-context");
+  $("summary",context).innerHTML=icon("chevron-up")+'<span>'+t("Secciones","Sections")+'</span>';
+  $("nav",context).setAttribute("aria-label",t("Secciones de esta página","Sections on this page"));
+  $("nav",context).innerHTML="<ul>"+subsections+"</ul>";
+  if(isPrint)$(".report-mobile").hidden=true;
   const title=isPrint||page==="overview"?pick(copy.title):pick(pages[page].title);
   $("#hero").innerHTML='<p class="kicker">'+esc(ui("synthetic"))+'</p><h1 class="editorial-main-title">'+esc(title)+'</h1><p class="deck">'+esc(pick(copy.subtitle))+'</p><p class="meta">'+esc(ui("period")+" · "+period(data.months)+" 2026")+'</p>'+note(esc(pick(copy.notice)));
   if(isPrint) $(".print-actions").innerHTML='<a class="action" download href="'+base+'downloads/informe-nps-'+(english?"en":"es")+'.pdf">'+t("Descargar PDF","Download PDF")+'</a>'+
@@ -119,5 +119,5 @@ function setup(){
        (idx>=0&&idx<4?'<a href="'+link(routes[idx+1])+'">'+pick(pages[routes[idx+1]].title)+' →</a>':'')+'</nav>';
 }
 setup();
-window.REPORT_APP={data,copy,pages,routes,page,isPrint,params,base,pick,t,ui,label,anchor,previous,no,n,percent,signed,rate,month,date,period,esc,link,$,all,note,paragraph,heading,section,countBase,table,bars,chart,example,select,metric,button,urlState};
+window.REPORT_APP={data,copy,pages,routes,page,isPrint,params,base,pick,t,ui,label,anchor,previous,no,n,percent,signed,rate,month,date,period,esc,link,$,all,note,paragraph,heading,section,countBase,table,bars,example,select,metric,button,urlState,icon,details};
 })();

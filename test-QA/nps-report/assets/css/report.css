@@ -224,10 +224,10 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .heat-matrix table{border-collapse:separate;border-spacing:3px}
 .heat-matrix thead th{font-size:.79rem;padding:.38rem}.heat-matrix tbody th{font-size:.81rem;min-width:0}
 .heat-matrix td{padding:0;border:0}.heatspot.is-segment{outline:2px solid var(--green);outline-offset:-2px}
-.distribution{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;text-align:center}
+ .distribution{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;text-align:center}
 .distribution>div{display:grid;grid-template-rows:auto clamp(85px,13vw,145px) auto;justify-items:center;font-size:clamp(.65rem,1.6vw,.86rem);font-variant-numeric:tabular-nums}
-.distribution div>span{width:min(56%,52px);display:flex;align-items:flex-end;border-bottom:1px solid var(--hair)}
-.distribution i{display:block;width:100%;background:#8b928a}.distribution .positive i{background:var(--green)}.distribution .negative i{background:#983f31}
+.distribution div>span{width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--muted)}
+.distribution i{display:block;width:min(56%,52px);background:#8b928a}.distribution .positive i{background:var(--green)}.distribution .negative i{background:#983f31}
 .series-controls button{display:inline-flex;align-items:center;gap:.35rem;font-size:.81rem}
 @media (width < 800px){
   .executive-stats{grid-template-columns:1fr}.hero-kpi b{font-size:clamp(4.4rem,18vw,6.3rem)}
@@ -279,8 +279,8 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .journey-heat table{min-width:620px}
 @media (width < 650px){
   .column-scroll{overflow-x:auto;padding:3px;scroll-padding-inline:6px}
-  .column-scroll .display-columns{grid-auto-columns:minmax(54px,1fr)}
-  .column-scroll .friction-label{font-size:.69rem}
+  .column-scroll .display-columns{grid-auto-columns:minmax(84px,1fr)}
+  .column-scroll .friction-label{font-size:.69rem;overflow-wrap:normal}
   .view-toggle button{padding-inline:.36rem}
 }
 @media print{
@@ -301,7 +301,7 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .causal-sequence li h3{grid-column:2;grid-row:1;margin:.12rem 0}
 .causal-sequence li details{grid-column:2;grid-row:2;margin:0}
 .priority-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(190px,.85fr);align-items:start;gap:clamp(1rem,4vw,2.4rem)}
-.scatter{margin-inline:0;min-width:0}
+.scatter{margin:0;min-width:0}
 .scatter figcaption{color:var(--text);font-weight:750}.scatter-frame{position:relative;margin:1rem .75rem 1.15rem 1.65rem;height:clamp(250px,30vw,350px);border-left:1px solid var(--muted);border-bottom:1px solid var(--muted);background:var(--light)}
 .scatter-frame i{position:absolute;pointer-events:none;background:var(--hair)}
 .scatter-grid-x,.scatter-cut-x{top:0;bottom:0;width:1px}.scatter-grid-y,.scatter-cut-y{left:0;right:0;height:1px}
@@ -316,7 +316,7 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .scatter .plot-point.is-preview{z-index:2;outline:2px solid var(--ink);outline-offset:1px}
 .scatter-x-title{text-align:right;font-size:.78rem;margin:.8rem 0;color:var(--text);font-weight:750}
 .scatter-reading{min-height:3.2rem;font-size:.76rem;color:var(--text)}
-.initiative-list{display:grid;gap:.1rem;margin:1.35rem 0}
+.initiative-list{display:grid;gap:.1rem;margin:0}
 .initiative-list button{border:0;border-top:1px solid var(--hair);border-radius:0;padding:.6rem .5rem;display:grid;grid-template-columns:1fr auto;gap:.15rem .35rem;text-align:left}
 .initiative-list button>span{font-size:.72rem;color:var(--muted)}.initiative-list button>strong{grid-row:2;grid-column:1;font-size:.84rem}
 .initiative-list button>small{grid-row:1/3;grid-column:2;align-self:center;font-size:.74rem;font-weight:750}
@@ -420,3 +420,5 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 
 #category-history,#stage-history{width:100%;max-width:none;margin-inline:0}
 @media(width >= 1280px){:is(#category-history,#stage-history) .trend-frame{padding-right:0}}
+
+@media(width < 800px){.subnav a[href*="opportunities"]{font-size:clamp(.49rem,1.6vw,.75rem);overflow-wrap:normal}}

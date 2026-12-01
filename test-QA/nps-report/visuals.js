@@ -83,7 +83,7 @@ function tooltip(model,index){
       const value=line.points[index];
       const name=swatch(line.color)+esc(line.label);
       if(model.groupReadout)return '<li><span>'+name+'</span><strong>'+esc(value?.value==null?ui("no_data"):model.format(value.value))+'</strong><small>'+
-        esc((value?.base!=null?ui("base")+" "+n(value.base):"")+(value?.detail?" · "+value.detail:""))+'</small></li>';
+        esc((value?.count!=null&&value.value!=null?n(value.count)+" / "+n(value.base):value?.base!=null?ui("base")+" "+n(value.base):"")+(value?.detail?" · "+value.detail:""))+'</small></li>';
       return '<li>'+swatch(line.color)+'<span>'+esc(line.label)+'</span><strong>'+esc(pointText(value,model.format))+'</strong></li>';
     }).join("")+'</ul>';
 }

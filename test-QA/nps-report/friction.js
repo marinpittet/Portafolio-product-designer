@@ -22,6 +22,7 @@ let pulseMode=stored("pulseMode",valid.mode,state.grain!=="month"?state.mode:"ab
 let historyMode=stored("historyMode",valid.mode,state.grain==="month"&&params.has("mode")&&!isPrint?state.mode:"relative");
 const picked=isPrint?defaults:[...new Set((params.get("patterns")||"").split(",").filter(id=>patterns.includes(id)))];
 let selected=picked.length?picked:[...defaults];
+let isolated=!isPrint&&params.get("isolate")==="1";
 let activePattern=selected.includes(params.get("patternDetail"))?params.get("patternDetail"):selected[0];
 let inspectedPeriod=isPrint?null:params.get("period");
 let pulseRows=[];
@@ -132,7 +133,7 @@ function pulse(){
     points:rows.map(row=>({value:valueAt(row,id,mode),count:row.counts[id],base:row.base}))}));
   const chartTitle=grain==="month"?ui("history"):ui("pulse")+" · "+month(anchor);
   const graph=trend({id:"semantic-trend",title:chartTitle,periods,series,format,unit:label("mode",mode),
-    legend:"mobile",anchor:periods.includes(inspectedPeriod)?inspectedPeriod:periods.at(-1),active:selected.length===1?activePattern:null});
+    groupReadout:true,legend:"mobile",anchor:periods.includes(inspectedPeriod)?inspectedPeriod:periods.at(-1),active:isolated?activePattern:null});
   const denominator=pulseStage==="all"?t("Base: comentarios utilizables del flujo seleccionado, con o sin etapa atribuida.","Base: usable comments in the selected flow, including comments without an attributed stage."):ui("stage_denominator");
   const index=periods.includes(inspectedPeriod)?periods.indexOf(inspectedPeriod):periods.length-1;
   return note(esc(scope+" · "+denominator))+(rows.some(row=>row.base)?graph:note(esc(ui("no_data")))+graph)+
@@ -151,7 +152,7 @@ function controls(){
     select("mode",t("Unidad","Unit"),choices("mode",valid.mode),modeNow())+'</div></details>'+
     '<details class="pattern-editor pulse-menu"><summary>'+esc(t("Series y detalle","Series and detail"))+'</summary><div class="pulse-series-panel"><div id="pattern-filter" class="series-controls" aria-label="'+esc(ui("pattern"))+'">'+legend+'</div>'+
     '<div id="pattern-actions" class="controls">'+select("patternDetail",ui("detail"),choices("pattern",selected),activePattern)+
-    button(esc(ui("all_patterns")),'data-pattern-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-pattern-action="isolate"')+
+    button(esc(ui("all_patterns")),'data-pattern-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-pattern-action="isolate" aria-pressed="'+isolated+'"')+
     button(esc(ui("reset")),'data-pattern-action="reset" id="reset-pulse"')+'</div></div></details></div>';
 }
 function comparison(group){
@@ -198,7 +199,7 @@ function setReadout(index){
 function persistPulse(reset=false){
   urlState({
     flow:reset?null:state.flow,pulseStage:reset?null:state.pulseStage,grain:reset?null:state.grain,mode:reset?null:modeNow(),
-    patterns:reset?null:selected.join(","),patternDetail:reset?null:activePattern,period:reset?null:inspectedPeriod,
+    isolate:!reset&&isolated?"1":null,patterns:reset?null:selected.join(","),patternDetail:reset?null:activePattern,period:reset?null:inspectedPeriod,
     pulseGrain:reset?null:pulseGrain,pulseMode:reset?null:pulseMode,historyMode:reset?null:historyMode
   });
   lastStoredPeriod=inspectedPeriod;
@@ -213,6 +214,7 @@ function mountPulse(){
   graph.addEventListener("pointerleave",()=>{if(lastStoredPeriod!==inspectedPeriod)persistPulse();});
 }
 function refreshPulse(reset=false){
+  $('[data-pattern-action="isolate"]').setAttribute("aria-pressed",String(isolated));
   for(const el of all("[data-pattern-series]"))el.setAttribute("aria-pressed",String(selected.includes(el.dataset.patternSeries)));
   for(const el of all("[data-time-view]"))el.setAttribute("aria-pressed",String(el.dataset.timeView==="month"?state.grain==="month":state.grain!=="month"));
   for(const id of ["flow","pulseStage","grain"])$("#"+id).value=state[id];
@@ -283,7 +285,7 @@ function bindFriction(){
     activePattern=event.target.value;
     $("#pulse-evidence").innerHTML=pulseEvidence();
     const index=Number($("#semantic-trend").dataset.index);
-    inspectTrend("semantic-trend",index,activePattern);
+    inspectTrend("semantic-trend",index,isolated?activePattern:null);
     setReadout(index);
     persistPulse();
   });
@@ -294,7 +296,11 @@ function bindFriction(){
       activePattern=selected[0];
       for(const id of ["flow","pulseStage","grain"])state[id]=initial[id];
       pulseGrain=state.grain;pulseMode="absolute";historyMode="relative";inspectedPeriod=null;
-    }else selected=action==="all"?[...patterns]:[activePattern];
+      isolated=false;
+    }else if(action==="all"){
+      selected=[...patterns];
+      isolated=false;
+    }else isolated=!isolated;
     refreshPulse(action==="reset");
   });
   for(const el of all("[data-time-view]"))el.addEventListener("click",()=>{
@@ -319,7 +325,7 @@ function bindFriction(){
     activePattern=cell.dataset.pulsePattern;
     $("#patternDetail").value=activePattern;
     $("#pulse-evidence").innerHTML=pulseEvidence();
-    inspectTrend("semantic-trend",Number(cell.dataset.pulseCell),activePattern);
+    inspectTrend("semantic-trend",Number(cell.dataset.pulseCell),isolated?activePattern:null);
     persistPulse();
   });
   mountPulse();

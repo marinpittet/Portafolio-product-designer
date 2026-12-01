@@ -98,7 +98,7 @@ function setup(){
   syncLanguage();
   window.addEventListener("hashchange",syncLanguage);
   const subsections=pages[page]?.sections.map(i=>'<li><a data-section="'+i+'" href="#section-'+i+'"><span aria-hidden="true">'+String(i).padStart(2,"0")+'</span>'+esc(pick(copy.sections[i-1].title))+'</a></li>').join("")||"";
-  const menu=(short)=>routes.map(r=>'<li><a href="'+link(r)+'"'+(r===page?' aria-current="page"':'')+'>'+icon(pages[r].icon)+esc(pick(short?pages[r].short:pages[r].title))+'</a>'+
+  const menu=(short)=>routes.map(r=>'<li><a href="'+link(r)+'"'+(r===page?' aria-current="page"':'')+'>'+icon(pages[r].icon)+esc(pick(short&&r!=="opportunities"?pages[r].short:pages[r].title))+'</a>'+
     (!short&&r===page?'<ul class="report-subindex">'+subsections+'</ul>':"")+'</li>').join("");
   all("[data-nav]").forEach(node=>{node.setAttribute("aria-label",t("Páginas del informe","Report pages"));node.innerHTML="<ul>"+menu(node.classList.contains("subnav"))+"</ul>";});
   $(".report-rail .rail-label").textContent=t("Informe NPS","NPS report");

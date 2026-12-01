@@ -421,4 +421,4 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 #category-history,#stage-history{width:100%;max-width:none;margin-inline:0}
 @media(width >= 1280px){:is(#category-history,#stage-history) .trend-frame{padding-right:0}}
 
-@media(width < 800px){.subnav a[href*="opportunities"]{font-size:clamp(.49rem,1.6vw,.75rem);overflow-wrap:normal}}
+@media(width < 800px){.report-mobile .subnav li:has(a[href*="opportunities"]){flex:1.35}}

@@ -322,3 +322,67 @@
 .cv-contact a[href^="tel:"] { font-variant-numeric: lining-nums; }
 .cv-education dt { font-weight: 700; color: var(--ink); }
 .cv-education dd { margin-inline-start: 0; }
+
+
+/* QA: executive summaries and role-level tools */
+:is(.editorial-home,.editorial-case) .executive-summary { margin-block: clamp(1.5rem,3vw,2.5rem); max-width: 100%; container-type: inline-size; }
+:is(.editorial-home,.editorial-case) .executive-summary-title { margin: 0 0 1rem; font-size: var(--editorial-label, .875rem); font-weight: 700; letter-spacing: .055em; text-transform: uppercase; color: var(--ink); }
+:is(.editorial-home,.editorial-case) .executive-summary dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem clamp(1.25rem,3vw,2.5rem); margin: 0; padding: 0; }
+:is(.editorial-home,.editorial-case) .executive-summary dl > div { min-width: 0; }
+:is(.editorial-home,.editorial-case) .executive-summary dt { color: var(--green); font-weight: 700; font-size: .875rem; margin: 0 0 .35rem; line-height: 1.4; }
+:is(.editorial-home,.editorial-case) .executive-summary dd { margin: 0; color: var(--ink); font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere; }
+@media(max-width: 600px){ :is(.editorial-home,.editorial-case) .executive-summary dl { grid-template-columns: 1fr; } }
+@container (max-width: 420px){ :is(.editorial-home,.editorial-case) .executive-summary dl { grid-template-columns: 1fr; } }
+.cv-page .role-tools { margin-block-start: 1.2rem; }
+.cv-page .role-tools h4 { color: var(--green); font-size: .875rem; font-weight: 700; margin: 0 0 .35rem; }
+.cv-page .role-tools p { font-size: .9375rem; line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+.cv-page .cv-profile { max-width: 70ch; margin-block: 1.25rem; }
+
+
+/* Shared action component: portfolio case links and CV actions. */
+:is(.editorial-home, .cv-page) .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 24px;
+  min-height: 45px;
+  max-inline-size: 100%;
+  font: 700 15px/1.55 var(--sans);
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+:is(.editorial-home, .cv-page) .action:hover:not(:disabled) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--ink);
+}
+:is(.editorial-home, .cv-page) .action.secondary {
+  background: transparent;
+  color: var(--gray);
+}
+:is(.editorial-home, .cv-page) .action.secondary:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+:is(.editorial-home, .cv-page) .action .icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+:is(.editorial-home, .cv-page) .action:disabled { opacity: .48; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.editorial-home, .cv-page) .action { transition: none; }
+}
+@media print {
+  .cv-page .action { display: none !important; }
+}

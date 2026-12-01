@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const h=window.REPORT_APP;
-const {data,copy,t,ui,label,anchor,previous,n,percent,signed,rate,month,date,period,esc,pick,section,table,bars,heading,note,paragraph,example,select,button,countBase,isPrint,params,$,all,urlState,detailMetrics,trend,heatLevel,heatLegend,mountTrends,swatch,details,panel}=h;
+const {data,copy,t,ui,label,anchor,previous,n,percent,signed,rate,month,date,period,esc,pick,section,table,bars,heading,note,paragraph,example,select,button,countBase,isPrint,params,$,all,urlState,detailMetrics,trend,heatLevel,heatLegend,inspectTrend,details,panel}=h;
 const months=data.months;
 const {quantitative:q,qualitative:f}=data.monthly[anchor];
 const bands=["promoter","neutral","detractor"];
@@ -86,24 +86,24 @@ function overview(){
     section(3,history+milestones+panel(t("Bases y descomposición mensual","Bases and monthly decomposition"),exact+decomp));
 }
 const drivers=Object.keys(f.drivers).sort((a,b)=>f.drivers[b].count-f.drivers[a].count);
-let currentDriver=!isPrint&&drivers.includes(params.get("driver"))?params.get("driver"):drivers[0];
-let visibleDrivers=!isPrint&&params.has("drivers")?drivers.filter(id=>params.get("drivers").split(",").includes(id)):[...drivers];
-if(!visibleDrivers.length)visibleDrivers=[...drivers];
+let currentDriver=!isPrint&&drivers.includes(params.get("driver"))?params.get("driver"):"";
 const driverLine=id=>({id,label:label("driver",id),color:drivers.indexOf(id),points:months.map(m=>{
   const x=data.monthly[m].qualitative.drivers[id];
   return {value:x.pct,count:x.count,base:x.base};
 })});
 function driverTrend(){
-  return trend({id:"drivers-history",title:t("Evolución de las fortalezas","Strengths over time"),periods:months,unit:t("Frecuencia relativa","Relative frequency"),format:percent,legend:false,series:visibleDrivers.map(driverLine)});
+  return trend({id:"drivers-history",title:t("Evolución de las fortalezas","Strengths over time"),periods:months,unit:t("Frecuencia relativa","Relative frequency"),format:percent,groupReadout:true,active:currentDriver||null,series:drivers.map(driverLine)});
 }
-function driver(id){
-  const item=f.drivers[id];
-  return heading(esc(label("driver",id)))+detailMetrics([
+function driverMetrics(id,period){
+  const item=data.monthly[period].qualitative.drivers[id];
+  return note(esc(label("driver",id)+" · "+month(period)))+detailMetrics([
     [ui("count"),n(item.count),ui("base")+" "+n(item.base)],
     [t("Prevalencia","Prevalence"),percent(item.pct)],
     [ui("intensity"),signed(item.mean_severity,2)]
-  ])+(!isPrint?trend({id:"driver-detail-history",title:ui("history"),periods:months,unit:t("Frecuencia relativa","Relative frequency"),format:percent,series:[driverLine(id)]}):"")+
-  details(ui("show_quotes"),example(data.examples.drivers[id])+note(esc(ui("quote"))));
+  ]);
+}
+function driverQuote(id){
+  return details(ui("show_quotes"),example(data.examples.drivers[id])+note(esc(ui("quote"))));
 }
 function performance(){
   const dimensions=(group,entries)=>table([group==="flow"?ui("flow"):t("Sistema operativo","Operating system"),ui("valid"),"NPS","Δ NPS",...names("band",bands),...(group==="flow"?[ui("share"),t("Aporte NPS","NPS contribution")]:[])],
@@ -134,16 +134,18 @@ function performance(){
     const x=q.matrix[id][os];
     return '<span class="heatspot '+heatLevel(x.nps,heatMax,heatMin)+'"><strong>'+points(x.nps)+'</strong><small>n '+n(x.n)+' · Δ '+delta(x.delta_mom)+'</small></span>';
   })]),t("NPS por flujo y sistema operativo en octubre","October NPS by flow and OS"),"heat-matrix os-heat")+heatLegend(heatMin,heatMax,points,{missing:true})+note(t("Escala del menor al mayor NPS observado en esta matriz. Revisa la base junto al valor.","Scale from the lowest to the highest observed NPS in this matrix. Read the sample size alongside the value."));
-  const legend='<div class="series-controls print-hide" id="driver-legend" aria-label="'+esc(t("Series de fortalezas","Strengths series"))+'">'+drivers.map(id=>
-    button(swatch(drivers.indexOf(id))+esc(label("driver",id)),'data-driver-series="'+id+'" aria-pressed="'+visibleDrivers.includes(id)+'"')).join("")+
-    button(esc(t("Mostrar todos","Show all")),'data-driver-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-driver-action="isolate"')+'</div>';
+  const selector='<div class="controls print-hide">'+select("driver",ui("detail"),[
+    ["",t("Todas las fortalezas","All strengths")],...drivers.map(id=>[id,label("driver",id)])
+  ],currentDriver)+'</div>';
   const rank=table([t("Fortaleza","Driver"),ui("count")+" / "+ui("base"),"%",ui("intensity")],drivers.map(id=>{
     const x=f.drivers[id];return [esc(label("driver",id)),countBase(x),percent(x.pct),signed(x.mean_severity,2)];
   }),month(anchor));
   return section(4,figures("flow",flowIds,q.flows)+history("flow",flowIds,"flows")+panel(t("Valores exactos por flujo","Exact flow values"),dimensions("flow",q.flows)))+
     section(5,figures("os",osIds,q.os)+history("os",osIds,"os")+osGap+heat+panel(t("Valores exactos por sistema","Exact OS values"),dimensions("os",q.os)))+
-    section(6,legend+'<div id="driver-trends">'+driverTrend()+'</div>'+details(t("Detalle de octubre","October values"),rank)+
-    (isPrint?drivers.map(id=>details(label("driver",id),driver(id))).join(""):'<div class="controls">'+select("driver",ui("detail"),drivers.map(id=>[id,label("driver",id)]),currentDriver)+'</div><div id="driver-detail" aria-live="polite">'+driver(currentDriver)+'</div>'));
+    section(6,'<div id="driver-trends">'+(isPrint?"":selector)+driverTrend()+
+      (isPrint?details(t("Detalle de octubre","October values"),rank)+drivers.map(id=>details(label("driver",id),driverQuote(id))).join(""):
+       '<div id="driver-detail"'+(!currentDriver?' hidden':'')+'><div id="driver-metrics" aria-live="polite">'+(currentDriver?driverMetrics(currentDriver,anchor):"")+
+       '</div><div id="driver-evidence">'+(currentDriver?driverQuote(currentDriver):"")+'</div></div>')+'</div>');
 }
 function methodology(){
   const glossary=copy.metric_glossary;
@@ -172,25 +174,19 @@ function bindPages(){
     $("#intent-matrix").innerHTML=intentHeat();
     urlState({segment:activeSegment});
   });
-  $("#driver")?.addEventListener("change",event=>{
-    currentDriver=event.target.value;
-    $("#driver-detail").innerHTML=driver(currentDriver);
-    mountTrends($("#driver-detail"));
-    urlState({driver:currentDriver});
-  });
-  $("#driver-legend")?.addEventListener("click",event=>{
-    const action=event.target.closest("button")?.dataset;
-    if(!action)return;
-    if(action.driverAction)visibleDrivers=action.driverAction==="all"?[...drivers]:[currentDriver];
-    else if(visibleDrivers.includes(action.driverSeries)){
-      if(visibleDrivers.length===1)return;
-      visibleDrivers=visibleDrivers.filter(id=>id!==action.driverSeries);
-    }else visibleDrivers=drivers.filter(id=>id===action.driverSeries||visibleDrivers.includes(id));
-    for(const el of all("[data-driver-series]"))el.setAttribute("aria-pressed",String(visibleDrivers.includes(el.dataset.driverSeries)));
-    $("#driver-trends").innerHTML=driverTrend();
-    mountTrends($("#driver-trends"));
-    urlState({drivers:visibleDrivers.join(",")});
-  });
+  const chart=$("#drivers-history");
+  if(chart){
+    chart.addEventListener("trend-inspected",event=>{
+      if(currentDriver)$("#driver-metrics").innerHTML=driverMetrics(currentDriver,months[event.detail.index]);
+    });
+    $("#driver").addEventListener("change",event=>{
+      currentDriver=event.target.value;
+      $("#driver-detail").hidden=!currentDriver;
+      $("#driver-evidence").innerHTML=currentDriver?driverQuote(currentDriver):"";
+      inspectTrend("drivers-history",Number(chart.dataset.index),currentDriver||null);
+      urlState({driver:currentDriver||null,drivers:null});
+    });
+  }
 }
 Object.assign(h,{overview,performance,methodology,bindPages,intervention,details});
 })();

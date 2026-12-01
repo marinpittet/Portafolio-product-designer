@@ -112,7 +112,7 @@ function initCvPdf() {
       const {pdf}=buildPdf(blocks,measure,title);
       const blob=new Blob([pdf],{type:"application/pdf"});
       const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");a.href=url;a.download=es?"Andres_Marin_CV.pdf":"Andres_Marin_CV_EN.pdf";
+      const a=document.createElement("a");a.href=url;a.download=es?"Andres_Marin_Pittet_CV.pdf":"Andres_Marin_Pittet_CV_EN.pdf";
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
       if(status){status.hidden=true;status.textContent="";}

@@ -240,3 +240,27 @@
   .analisis-ia .ia-consensus-perspectives > li::after { display: none; }
 }
 @media print { .analisis-ia .ia-consensus { break-inside: avoid; } }
+
+.analisis-ia .ia-report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block-start: .75rem;
+  padding: .65rem 1rem;
+  border: 1px solid var(--color-highlight-text);
+  border-radius: 4px;
+  background: var(--color-highlight-text);
+  color: var(--paper);
+  font: 700 .9375rem/1.4 var(--sans);
+  text-decoration: none;
+}
+
+.analisis-ia .ia-report-link:hover {
+  background: var(--green);
+}
+
+.analisis-ia .ia-report-link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}

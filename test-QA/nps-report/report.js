@@ -8,6 +8,32 @@ const isPrint=page==="print";
 const base=document.body.dataset.base;
 const params=new URLSearchParams(location.search);
 const english=params.get("lang")==="en";
+// Keep the originating portfolio view across report pages, language changes and filters.
+// Only accept known destinations; never redirect to an arbitrary URL.
+function resolveOrigin(value,referrer,root){
+  if(value==="home"||value==="case")return value;
+  try{
+    const ref=new URL(referrer);
+    if(ref.origin!==root.origin||!ref.pathname.startsWith(root.pathname))return null;
+    const relative=ref.pathname.slice(root.pathname.length);
+    if(["","index.html","index.en.html"].includes(relative))return "home";
+    if(["analisis-ia/","analisis-ia/index.html","analisis-ia/index.en.html"].includes(relative))return "case";
+  }catch{}
+  return null;
+}
+const portfolioRoot=new URL(base+"../",location.href);
+const returnOrigin=resolveOrigin(params.get("from"),document.referrer,portfolioRoot);
+if(returnOrigin&&params.get("from")!==returnOrigin){
+  params.set("from",returnOrigin);
+  const current=new URL(location.href);
+  current.searchParams.set("from",returnOrigin);
+  history.replaceState(null,"",current);
+}
+function portfolioReturn(origin,langEn,reportBase){
+  const file=langEn?"index.en.html":"index.html";
+  if(origin==="case")return reportBase+"../analisis-ia/"+file+"#demostracion";
+  return reportBase+"../"+file+(origin==="home"?"#analisis-ia":"#/");
+}
 const locale=english?"en-US":"es-CL";
 const pick=pair=>pair?.[english?"en":"es"] ?? "";
 const ui=key=>pick(copy.ui[key]);
@@ -27,6 +53,7 @@ const link=(route,patch={},hash="")=>{
   const p=new URLSearchParams();
   if(english) p.set("lang","en");
   for(const [k,v] of Object.entries(patch)) if(v!=null) p.set(k,v);
+  if(returnOrigin) p.set("from",returnOrigin);
   return base+route+"/index.html"+(p.size?"?"+p:"")+hash;
 };
 const $=(q,root=document)=>root.querySelector(q);
@@ -84,8 +111,8 @@ function setup(){
   const home=$(".topbar .brand");
   home.href=base+"../"+(english?"index.en.html":"index.html")+"#/";
   home.setAttribute("aria-label",t("Ir al inicio del portafolio","Go to portfolio home"));
-  const back=$(".topbar .back-link"), backTitle=t("Volver al caso","Back to case");
-  back.href=base+"../analisis-ia/"+(english?"index.en.html":"index.html")+"#demostracion";
+  const back=$(".topbar .back-link"), backTitle=t("Volver al portafolio","Back to portfolio");
+  back.href=portfolioReturn(returnOrigin,english,base);
   back.setAttribute("aria-label",backTitle);
   $(".back-label-desktop",back).textContent=backTitle;
   $(".back-label-mobile",back).textContent=t("Volver","Back");

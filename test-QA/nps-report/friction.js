@@ -41,12 +41,14 @@ function categoryStage(group){
   const order=10**Math.floor(Math.log10(maxValue||1));
   const max=Math.ceil(maxValue/order)*order||1;
   if(mode==="table")return table(header(group),ids.map(id=>[button(esc(label(group,id)),'data-group="'+group+'" data-value="'+id+'" aria-pressed="'+(id===state[group])+'"'),...facts(items[id])]),month(anchor));
-  return '<div class="friction-chart display-'+mode+'">'+ids.map(id=>{
+  const graph='<div class="friction-chart display-'+mode+'">'+ids.map(id=>{
     const name=label(group,id), text=format(value(id));
     const bar='<span class="friction-track" aria-hidden="true"><i style="--magnitude:'+(100*value(id)/max)+'%"></i></span>';
     return button('<span class="friction-value">'+text+'</span>'+bar+'<span class="friction-label">'+esc(name)+'</span>',
       'data-group="'+group+'" data-value="'+id+'" aria-pressed="'+(id===state[group])+'" aria-label="'+esc(name+" · "+text+" · "+countBase(items[id]))+'"');
-  }).join("")+'</div>'+note(format(0)+" – "+format(max)+" · "+esc(absolute?ui("count"):label("mode","relative"))+" · "+ui("base")+" "+n(current.global.c));
+  }).join("")+'</div>';
+  const chartMarkup=mode==="columns"?'<div class="column-scroll" tabindex="0" role="region" aria-label="'+esc(t("Gráfico de columnas","Column chart"))+'">'+graph+'</div>':graph;
+  return chartMarkup+note(format(0)+" – "+format(max)+" · "+esc(absolute?ui("count"):label("mode","relative"))+" · "+ui("base")+" "+n(current.global.c));
 }
 function factMetrics(item){
   return detailMetrics([[ui("count"),n(item.count),ui("base")+" "+n(item.base)],

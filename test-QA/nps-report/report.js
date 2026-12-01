@@ -38,12 +38,11 @@ function section(i,content){
   const item=copy.sections[i-1];
   const blocks=item.blocks.map(block=>'<div>'+heading(esc(pick(block.title)))+paragraph(esc(pick(block.body)))+'</div>').join("");
   const context='<div class="section-context">'+blocks+'</div>';
-  const disclosure=i===1||i===13||isPrint?context:
-    '<details class="section-disclosure"><summary>'+esc(t("Lectura y contexto","Reading and context"))+'</summary>'+context+'</details>';
   return '<section id="section-'+i+'" aria-labelledby="title-'+i+'"><header class="section-head"><p class="overline">'+String(i).padStart(2,"0")+'</p><h2 id="title-'+i+'" tabindex="-1" class="editorial-chapter-title">'+esc(pick(item.title))+'</h2><p class="deck">'+esc(pick(item.headline))+'</p></header>'+
-    (i===1?content+paragraph(esc(pick(item.lead))):paragraph(esc(pick(item.lead)))+content)+disclosure+'</section>';
+    (i===1?content+paragraph(esc(pick(item.lead))):paragraph(esc(pick(item.lead)))+content)+context+'</section>';
 }
 const details=(summary,body,open=isPrint)=>'<details'+(open?' open':'')+'><summary>'+esc(summary)+'</summary>'+body+'</details>';
+const panel=(title,body)=>'<div class="report-data-panel">'+heading(esc(title))+body+'</div>';
 const countBase=x=>x.count==null?no:n(x.count)+" / "+n(x.base);
 function table(heads,rows,caption,klass=""){
   return '<div class="table-wrap '+klass+'" tabindex="0" role="region" aria-label="'+esc(caption)+'"><table><caption>'+esc(caption)+'</caption><thead><tr>'+heads.map(x=>'<th scope="col">'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i===0?'<th scope="row">'+x+'</th>':'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
@@ -119,5 +118,5 @@ function setup(){
        (idx>=0&&idx<4?'<a href="'+link(routes[idx+1])+'">'+pick(pages[routes[idx+1]].title)+' →</a>':'')+'</nav>';
 }
 setup();
-window.REPORT_APP={data,copy,pages,routes,page,isPrint,params,base,pick,t,ui,label,anchor,previous,no,n,percent,signed,rate,month,date,period,esc,link,$,all,note,paragraph,heading,section,countBase,table,bars,example,select,metric,button,urlState,icon,details};
+window.REPORT_APP={data,copy,pages,routes,page,isPrint,params,base,pick,t,ui,label,anchor,previous,no,n,percent,signed,rate,month,date,period,esc,link,$,all,note,paragraph,heading,section,countBase,table,bars,example,select,metric,button,urlState,icon,details,panel};
 })();

@@ -74,12 +74,18 @@ function trend(options){
     '<line class="trend-guide" x1="0" x2="0" y1="0" y2="300"/>'+lines+'</svg>'+marks+
     '<div class="trend-x" aria-hidden="true">'+labels+'</div></div></div>'+
     '<span id="'+id+'-keys" class="sr-only">'+esc(instructions)+'</span>'+
-    '<div class="trend-tooltip" role="status">'+tooltip({periods,series,format},startIndex)+'</div>'+markerNote+
+    '<div class="trend-tooltip" role="status">'+tooltip({periods,series,format,groupReadout:options.groupReadout},startIndex)+'</div>'+markerNote+
     '<div class="trend-exact">'+details(tableLabel,exact,false)+'</div></figure>';
 }
 function tooltip(model,index){
-  return '<time datetime="'+model.periods[index]+'">'+esc(axisDate(model.periods[index]))+'</time><ul>'+
-    model.series.map(line=>'<li>'+swatch(line.color)+'<span>'+esc(line.label)+'</span><strong>'+esc(pointText(line.points[index],model.format))+'</strong></li>').join("")+'</ul>';
+  return '<time datetime="'+model.periods[index]+'">'+esc(axisDate(model.periods[index]))+'</time><ul'+(model.groupReadout?' class="grouped-readout"':'')+'>'+
+    model.series.map(line=>{
+      const value=line.points[index];
+      const name=swatch(line.color)+esc(line.label);
+      if(model.groupReadout)return '<li><span>'+name+'</span><strong>'+esc(value?.value==null?ui("no_data"):model.format(value.value))+'</strong><small>'+
+        esc((value?.base!=null?ui("base")+" "+n(value.base):"")+(value?.detail?" · "+value.detail:""))+'</small></li>';
+      return '<li>'+swatch(line.color)+'<span>'+esc(line.label)+'</span><strong>'+esc(pointText(value,model.format))+'</strong></li>';
+    }).join("")+'</ul>';
 }
 function inspectTrend(id,index,highlight){
   const model=trendModels.get(id), node=document.getElementById(id);

@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const h=window.REPORT_APP;
-const {data,copy,anchor,t,ui,label,params,isPrint,n,percent,signed,rate,month,date,esc,pick,section,heading,note,table,example,select,button,countBase,details,$,all,urlState,icon,trend,axisDate,swatch,mountTrends,inspectTrend,detailMetrics,heatLevel,heatLegend}=h;
+const {data,copy,anchor,t,ui,label,params,isPrint,n,percent,signed,rate,month,date,esc,pick,section,heading,note,table,example,select,button,countBase,details,$,all,urlState,icon,trend,axisDate,swatch,mountTrends,inspectTrend,detailMetrics,heatLevel,heatLegend,panel}=h;
 const current=data.monthly[anchor].qualitative;
 const categories=Object.keys(current.categories);
 const stages=Object.keys(current.stages);
@@ -61,7 +61,7 @@ function breakdown(group){
   const history=trend({id:group+"-history",title:ui("history"),periods:data.months,unit:label("mode","relative"),format:percent,
     series:[{id,label:label(group,id),color:0,points:observations.map(x=>({value:x.pct,count:x.count,base:x.base}))}]});
   return heading(esc(label(group,id)))+factMetrics(item)+
-    history+details(t("Cruces y valores exactos","Pairings and exact values"),table(header(other),Object.entries(related).map(([key,x])=>[esc(label(other,key)),...facts(x)]),ui("detail")),isPrint)+
+    history+panel(t("Cruces y valores exactos","Pairings and exact values"),table(header(other),Object.entries(related).map(([key,x])=>[esc(label(other,key)),...facts(x)]),ui("detail")))+
     details(ui("show_quotes"),example(data.examples[isStage?"stages":"categories"][id])+note(esc(ui("quote"))));
 }
 function heatmap(){
@@ -143,14 +143,14 @@ function controls(){
   return '<div class="pulse-controls print-hide"><div class="view-toggle" aria-label="'+esc(t("Período","Period"))+'">'+
     ["week","month"].map(key=>button(icon(key==="month"?"chart-line":"columns-3")+esc(viewLabel(key)),
       'data-time-view="'+key+'" aria-pressed="'+(key==="month"?state.grain==="month":state.grain!=="month")+'"')).join("")+'</div>'+
-    '<div class="controls">'+select("flow",ui("flow"),choices("flow",flowIds),state.flow)+
+    '<details class="pulse-menu"><summary>'+esc(t("Filtros","Filters"))+'</summary><div class="controls">'+select("flow",ui("flow"),choices("flow",flowIds),state.flow)+
     select("pulseStage",ui("stage"),choices("stage",["all",...stages]),state.pulseStage)+
     select("grain",t("Granularidad","Granularity"),choices("grain",valid.grain),state.grain)+
-    select("mode",t("Unidad","Unit"),choices("mode",valid.mode),modeNow())+'</div>'+
-    '<details class="pattern-editor"'+(matchMedia("(width >= 800px)").matches?' open':'')+'><summary>'+esc(t("Series y detalle","Series and detail"))+'</summary><div id="pattern-filter" class="series-controls" aria-label="'+esc(ui("pattern"))+'">'+legend+'</div>'+
+    select("mode",t("Unidad","Unit"),choices("mode",valid.mode),modeNow())+'</div></details>'+
+    '<details class="pattern-editor pulse-menu"><summary>'+esc(t("Series y detalle","Series and detail"))+'</summary><div class="pulse-series-panel"><div id="pattern-filter" class="series-controls" aria-label="'+esc(ui("pattern"))+'">'+legend+'</div>'+
     '<div id="pattern-actions" class="controls">'+select("patternDetail",ui("detail"),choices("pattern",selected),activePattern)+
     button(esc(ui("all_patterns")),'data-pattern-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-pattern-action="isolate"')+
-    button(esc(ui("reset")),'data-pattern-action="reset" id="reset-pulse"')+'</div></details></div>';
+    button(esc(ui("reset")),'data-pattern-action="reset" id="reset-pulse"')+'</div></div></details></div>';
 }
 function comparison(group){
   const viewIcons={columns:"columns-3",bars:"chart-bar",table:"table-2"};
@@ -171,7 +171,7 @@ function friction(){
     [t("Temas comerciales","Commercial topics"),...facts(current.commercial)],
     ...Object.entries(current.tags).map(([id,x])=>[esc(label("tag",id)),...facts(x)])
   ],month(anchor));
-  return section(7,comparison("category")+details(t("Cruces principales y señales transversales","Leading pairings and cross-cutting signals"),top+cross))+section(8,(isPrint?printHistory():controls())+
+  return section(7,comparison("category")+panel(t("Cruces principales y señales transversales","Leading pairings and cross-cutting signals"),top+cross))+section(8,(isPrint?printHistory():controls())+
     '<div id="pulse-view">'+pulse()+'</div>'+details(t("Diagnóstico por patrón en octubre","October diagnosis by pattern"),patternRanking())+'<div id="pulse-status" class="sr-only" role="status"></div>')+
     section(9,comparison("stage")+note(esc(ui("unattributed"))+" · "+countBase(current.unattributed))+'<div id="heatmap">'+heatmap()+'</div><div id="heat-detail" aria-live="polite">'+heatDetail()+'</div>');
 }
@@ -222,6 +222,17 @@ function refreshPulse(reset=false){
   persistPulse(reset);
 }
 function bindFriction(){
+  const menus=all(".pulse-menu");
+  for(const menu of menus)menu.addEventListener("toggle",()=>{
+    if(menu.open)for(const other of menus)if(other!==menu)other.open=false;
+  });
+  addEventListener("keydown",event=>{
+    if(event.key!=="Escape")return;
+    for(const menu of menus)if(menu.open){menu.open=false;$("summary",menu).focus();}
+  });
+  addEventListener("pointerdown",event=>{
+    for(const menu of menus)if(menu.open&&!menu.contains(event.target))menu.open=false;
+  });
   for(const control of all("[data-display-group]")){
     control.addEventListener("click",()=>{
       const {displayGroup:group,display}=control.dataset;

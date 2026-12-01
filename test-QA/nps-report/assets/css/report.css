@@ -396,3 +396,27 @@ button.heatspot:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
   .pattern-editor:not([open]){border-top:1px solid var(--hair)}
 }
 @media print{.month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Lectura compacta del informe. */
+.report-case .hero{padding-block:clamp(20px,3vw,43px) .65rem}
+.report-case .hero h1.editorial-main-title{font-size:clamp(1.75rem,3.3vw,3rem);max-width:30ch;margin:.2em 0}
+.report-case .hero .deck{font-size:clamp(.95rem,1.55vw,1.22rem)}
+.report-case .hero .meta{margin-top:.55rem!important}
+.report-case .print-actions{margin-bottom:1rem;font-size:.84rem}
+.report-case .section-head h2{font-size:clamp(1.55rem,2.8vw,2.75rem)}
+.severity-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.3rem 1rem;font-size:.79rem}
+.severity-key>div{display:grid;grid-template-columns:2em 1fr;gap:.35rem;padding:.4rem 0;border-top:1px solid var(--hair)}
+.severity-key dt{font-weight:800}.severity-key dd{margin:0}
+.report-data-panel{margin:1.6rem 0;padding:.5rem var(--editorial-figure-inset) 1rem;border-top:2px solid var(--green);background:var(--light)}
+.report-data-panel h3{margin:.5rem 0}
+.analytic-detail>details{border-top:1px solid var(--hair);padding-inline:.65rem;background:var(--light)}
+.trend-tooltip ul.grouped-readout{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.45rem}
+.grouped-readout li{display:grid;gap:.15rem;padding:.5rem .65rem;background:var(--paper);border-top:1px solid var(--hair)}
+.grouped-readout li span{font-weight:700}.grouped-readout .series-key{margin-right:.35rem}
+.grouped-readout li strong{margin:0;text-align:start;color:var(--green);font-size:1.12rem}
+.grouped-readout li small{font-size:.72rem}
+.pulse-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .6rem;padding:.45rem 0;margin:1rem 0 .5rem;position:relative}
+.pulse-menu{margin:0}.pulse-menu summary{padding:0 .6rem;color:var(--green);font-size:.83rem}
+.pulse-menu[open]>div{position:absolute;z-index:6;inset-inline:0;top:100%;margin:0!important;padding:.55rem .85rem;background:var(--paper);border:1px solid var(--hair)}
+@media screen{.compact-legend{display:flex}}
+@media print{.report-data-panel{padding:.3rem .5rem}.severity-key>div{break-inside:avoid}}
+.pulse-menu[open]>div{max-height:45dvh;overflow:auto}

@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const h=window.REPORT_APP;
-const {data,copy,t,ui,label,anchor,previous,n,percent,signed,rate,month,date,period,esc,pick,section,table,bars,heading,note,paragraph,example,select,button,countBase,isPrint,params,$,all,urlState,detailMetrics,trend,heatLevel,heatLegend,mountTrends,swatch,details}=h;
+const {data,copy,t,ui,label,anchor,previous,n,percent,signed,rate,month,date,period,esc,pick,section,table,bars,heading,note,paragraph,example,select,button,countBase,isPrint,params,$,all,urlState,detailMetrics,trend,heatLevel,heatLegend,mountTrends,swatch,details,panel}=h;
 const months=data.months;
 const {quantitative:q,qualitative:f}=data.monthly[anchor];
 const bands=["promoter","neutral","detractor"];
@@ -54,9 +54,18 @@ function overview(){
     button('<strong>'+n(data.diagnostic_segments[key])+'</strong><span>'+esc(name)+'</span>','data-segment="'+key+'" aria-pressed="'+(key===activeSegment)+'"')).join("")+'</div>';
   const spread=Object.entries(g.severity_distribution).sort((a,b)=>Number(a[0])-Number(b[0]));
   const maxSpread=Math.max(...Object.values(g.severity_distribution));
+  const levels=[
+    t("Impide completar la tarea o supone una pérdida importante de control","Prevents task completion or involves a significant loss of control"),
+    t("Dificulta la tarea y exige reintentos o esfuerzo extra","Makes the task harder and requires retries or extra effort"),
+    t("Molestia leve que permite continuar","Minor inconvenience that still allows progress"),
+    t("Descripción sin valoración identificada","Description with no identifiable evaluation"),
+    t("Valoración favorable leve","Mildly favorable evaluation"),
+    t("Satisfacción explícita con un atributo","Explicit satisfaction with an attribute"),
+    t("Experiencia excepcional o recomendación explícita sustentada en el comentario","Exceptional experience or explicit recommendation supported by the comment")
+  ];
   const distribution='<figure class="editorial-figure editorial-figure--open"><figcaption>'+t("Distribución de observaciones · escala −3 a +3","Observation distribution · −3 to +3 scale")+'</figcaption><div class="distribution">'+spread.map(([key,value])=>{
     const sign=Number(key);return '<div class="'+(sign<0?"negative":sign>0?"positive":"neutral")+'"><strong>'+n(value)+'</strong><span aria-hidden="true"><i style="height:'+(100*value/maxSpread)+'%"></i></span><small>'+signed(sign,0)+'</small></div>';
-  }).join("")+'</div>'+note(t("−3 a −1 · Severidad negativa / 0 · Neutral / +1 a +3 · Intensidad positiva","−3 to −1 · Negative severity / 0 · Neutral / +1 to +3 · Positive intensity"))+'</figure>';
+  }).join("")+'</div>'+note(t("−3 a −1 · Severidad negativa / 0 · Neutral / +1 a +3 · Intensidad positiva","−3 to −1 · Negative severity / 0 · Neutral / +1 to +3 · Positive intensity"))+ '<dl class="severity-key">'+levels.map((description,i)=>'<div><dt>'+signed(i-3,0)+'</dt><dd>'+esc(description)+'</dd></div>').join("")+'</dl>' +'</figure>';
   const coverage='<figure class="editorial-figure editorial-figure--open"><figcaption>'+t("Cobertura diagnóstica","Diagnostic coverage")+'</figcaption>'+bars([
     ["ICQ · "+t("Comentarios utilizables","Usable comments"),g.icq],["IEF · "+t("Atribución al recorrido","Journey attribution"),g.ief]
   ],percent)+note("ICQ · "+n(g.c)+" / "+n(g.n)+" · IEF · "+n(g.e)+" / "+n(g.c)+" · "+esc(label("coverage",g.coverage)))+'</figure>';
@@ -74,7 +83,7 @@ function overview(){
   const index=isPrint?0:Math.max(0,list.findIndex(x=>x.intervention_id===params.get("milestone")));
   const milestones=isPrint?list.map(intervention).join(""):'<div class="cluster print-hide">'+list.map((x,i)=>button(esc(date(x.effective_date)+' · '+pick(x.title)),'data-milestone="'+i+'" aria-pressed="'+(index===i)+'"')).join("")+'</div><div id="milestone-result" aria-live="polite">'+intervention(list[index])+'</div>';
   return section(1,kpis)+section(2,composition+coverage+means+heading(t("Intención por banda NPS","Intent by NPS band"))+segments+'<div id="intent-matrix">'+intentHeat()+'</div>'+distribution)+
-    section(3,history+milestones+details(t("Bases y descomposición mensual","Bases and monthly decomposition"),exact+decomp));
+    section(3,history+milestones+panel(t("Bases y descomposición mensual","Bases and monthly decomposition"),exact+decomp));
 }
 const drivers=Object.keys(f.drivers).sort((a,b)=>f.drivers[b].count-f.drivers[a].count);
 let currentDriver=!isPrint&&drivers.includes(params.get("driver"))?params.get("driver"):drivers[0];
@@ -106,27 +115,33 @@ function performance(){
       note("Δ "+delta(x.delta_mom)+" · n "+n(x.n)+(group==="flow"?" · "+ui("share")+" "+percent(x.share):""))+stack(x)+
       '<dl>'+bands.map(b=>'<div><dt>'+esc(label("band",b))+'</dt><dd>'+percent(x.bands_pct[b])+'</dd></div>').join("")+'</dl></article>';
   }).join("")+'</div>';
-  const history=(group,ids,prop)=>trend({id:group+"-history",title:ui("history"),periods:months,unit:"NPS (pts)",format:points,limits:[0,100],
+  const history=(group,ids,prop)=>{
+    const values=months.flatMap(m=>ids.map(id=>data.monthly[m].quantitative[prop][id].nps)).filter(Number.isFinite);
+    const limits=[Math.floor((Math.min(...values)-1)/5)*5,Math.ceil((Math.max(...values)+1)/5)*5];
+    return trend({id:group+"-history",title:ui("history"),periods:months,unit:t("NPS (pts) · eje ampliado","NPS (pts) · zoomed axis"),format:points,limits,groupReadout:true,
     series:ids.map((id,i)=>({id,label:label(group,id),color:i,points:months.map(m=>{
       const x=data.monthly[m].quantitative[prop][id];return {value:x.nps,base:x.n,detail:x.delta_mom==null?"":"Δ "+delta(x.delta_mom)};
     })}))});
+  };
   const osGap=trend({id:"os-gap",title:t("Brecha iOS − Android","iOS − Android gap"),periods:months,unit:"NPS (pts)",format:points,
     series:[{id:"gap",label:t("Brecha","Gap"),color:0,points:months.map(m=>{
       const {ios,android}=data.monthly[m].quantitative.os;
       return {value:ios.nps-android.nps,detail:"iOS n "+n(ios.n)+" · Android n "+n(android.n)};
     })}]});
+  const heatValues=flowIds.flatMap(id=>osIds.map(os=>q.matrix[id][os].nps)).filter(Number.isFinite);
+  const heatMin=Math.min(...heatValues), heatMax=Math.max(...heatValues);
   const heat=table([ui("flow"),...names("os",osIds)],flowIds.map(id=>[esc(label("flow",id)),...osIds.map(os=>{
     const x=q.matrix[id][os];
-    return '<span class="heatspot '+heatLevel(x.nps,100,0)+'"><strong>'+points(x.nps)+'</strong><small>n '+n(x.n)+' · Δ '+delta(x.delta_mom)+'</small></span>';
-  })]),t("NPS por flujo y sistema operativo en octubre","October NPS by flow and OS"),"heat-matrix os-heat")+heatLegend(0,100,points,{missing:true});
+    return '<span class="heatspot '+heatLevel(x.nps,heatMax,heatMin)+'"><strong>'+points(x.nps)+'</strong><small>n '+n(x.n)+' · Δ '+delta(x.delta_mom)+'</small></span>';
+  })]),t("NPS por flujo y sistema operativo en octubre","October NPS by flow and OS"),"heat-matrix os-heat")+heatLegend(heatMin,heatMax,points,{missing:true})+note(t("Escala del menor al mayor NPS observado en esta matriz. Revisa la base junto al valor.","Scale from the lowest to the highest observed NPS in this matrix. Read the sample size alongside the value."));
   const legend='<div class="series-controls print-hide" id="driver-legend" aria-label="'+esc(t("Series de fortalezas","Strengths series"))+'">'+drivers.map(id=>
     button(swatch(drivers.indexOf(id))+esc(label("driver",id)),'data-driver-series="'+id+'" aria-pressed="'+visibleDrivers.includes(id)+'"')).join("")+
     button(esc(t("Mostrar todos","Show all")),'data-driver-action="all"')+button(esc(t("Aislar seleccionado","Isolate selected")),'data-driver-action="isolate"')+'</div>';
   const rank=table([t("Fortaleza","Driver"),ui("count")+" / "+ui("base"),"%",ui("intensity")],drivers.map(id=>{
     const x=f.drivers[id];return [esc(label("driver",id)),countBase(x),percent(x.pct),signed(x.mean_severity,2)];
   }),month(anchor));
-  return section(4,figures("flow",flowIds,q.flows)+history("flow",flowIds,"flows")+details(t("Valores exactos por flujo","Exact flow values"),dimensions("flow",q.flows)))+
-    section(5,figures("os",osIds,q.os)+history("os",osIds,"os")+osGap+heat+details(t("Valores exactos por sistema","Exact OS values"),dimensions("os",q.os)))+
+  return section(4,figures("flow",flowIds,q.flows)+history("flow",flowIds,"flows")+panel(t("Valores exactos por flujo","Exact flow values"),dimensions("flow",q.flows)))+
+    section(5,figures("os",osIds,q.os)+history("os",osIds,"os")+osGap+heat+panel(t("Valores exactos por sistema","Exact OS values"),dimensions("os",q.os)))+
     section(6,legend+'<div id="driver-trends">'+driverTrend()+'</div>'+details(t("Detalle de octubre","October values"),rank)+
     (isPrint?drivers.map(id=>details(label("driver",id),driver(id))).join(""):'<div class="controls">'+select("driver",ui("detail"),drivers.map(id=>[id,label("driver",id)]),currentDriver)+'</div><div id="driver-detail" aria-live="polite">'+driver(currentDriver)+'</div>'));
 }

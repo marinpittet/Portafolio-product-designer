@@ -23,6 +23,8 @@ El sistema se aplica en [producción](index.html) y se previsualiza en [test-QA]
 
 Comprueba contraste y foco visible, incluso en superficies oscuras. Acompaña el color con un rótulo, posición, peso o contorno que comunique la distinción.
 
+Usa Lucide para los iconos de interfaz. Reutiliza los símbolos SVG de la hoja de iconos local cuando estén disponibles.
+
 ## Jerarquía y énfasis
 
 Los niveles HTML definen el esquema del documento. Elige la escala visual por función editorial y aplica su clase explícita. Un `h2` puede introducir un capítulo, una ficha, un proceso o una sección de Inicio. Todos conservan su nivel semántico y usan la escala correspondiente a su función.

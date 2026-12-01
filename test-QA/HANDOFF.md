@@ -19,3 +19,10 @@ Corrección de las cuatro esquinas del esquema semántico tras captura del usuar
 - Lectura: índice lateral por encima de 1040 px y desplegable en pantallas más estrechas. La portada se apila desde 760 px. Las tablas de desempeño se leen como fichas en móvil. El cruce por dispositivo conserva la matriz y permite desplazamiento horizontal dentro de la tabla.
 - Interacciones: navegación por anclas, pulso por día, semana, mes y término, restablecimiento, consulta del desglose y exportación A4. La vista de impresión usa el filtro inicial y restaura la selección al regresar.
 - Verificación en Chromium a 320, 360, 393, 480, 600, 759, 760, 761, 799, 800, 1024, 1040, 1041, 1279, 1280, 1440 y 1920 px. Comprobados límites del gráfico y del documento, navegación con teclado, enlaces ES/EN, filtros de pulso y PDF. Siguiente paso: revisión editorial en QA.
+
+## 2026-12-01 · Coherencia editorial CV y home (QA)
+
+- CV ES/EN: se elimina la atribución causal de +10 puntos NPS en TEF; se documenta despliegue gradual sin incidentes de liberación, satisfacción comparable durante el piloto y adopción del patrón en Pagos y Centro de ayuda. Fuente: caso TEF, secciones 06 y 07.
+- Home ES/EN: se diferencia la metodología operativa asistida por IA (aprox. 6.000 respuestas/mes, menos de una hora con supervisión humana) de la POC Python (menos de tres minutos en pruebas de desarrollo, sin distribución corporativa). Fuente: caso Analizador semántico, secciones 08 y 09; volumen según CV. Se mantienen diseño, resumen ejecutivo y demo sintética.
+- Alcance: únicamente cuatro HTML de `/test-QA/` y este registro. La descripción NPS del CV queda fuera de este lote; conviene precisar también allí la diferencia entre uso operativo y POC. Producción no modificada.
+- Verificación: contenido de los cuatro archivos recuperado y comprobado en repositorio. Render responsive y propagación en GitHub Pages no verificados. Siguiente paso: revisión y aprobación del usuario antes de promover a producción.

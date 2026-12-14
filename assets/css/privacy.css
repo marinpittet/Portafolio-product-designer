@@ -1,0 +1,19 @@
+/* Privacy notice uses the portfolio's shared editorial type, color and measure. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 500 var(--editorial-copy)/1.7 var(--sans); }
+.privacy-header { padding: 1rem var(--editorial-gutter); max-width: var(--editorial-frame); margin: 0 auto; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: space-between; }
+.privacy-header a { min-height: 44px; display: inline-flex; align-items: center; }
+.privacy-header nav { display: flex; gap: 1rem; }
+.privacy-header [aria-current="page"] { color: var(--ink); font-weight: 700; }
+.privacy-content { width: min(100%, var(--editorial-frame)); margin: 0 auto; padding: clamp(2rem, 5vw, 5rem) var(--editorial-gutter); }
+.privacy-content .reading-copy { max-width: 68ch; }
+.privacy-content h1 { font: 650 clamp(2rem, 5vw, 3.75rem)/1.15 var(--serif); color: var(--ink); margin: 0 0 1rem; }
+.privacy-content h2 { font: 650 var(--editorial-module)/1.25 var(--serif); color: var(--ink); margin: 2rem 0 .75rem; }
+.privacy-content p { margin: 0 0 1em; }
+.privacy-content ul { padding-inline-start: 1.25rem; }
+.privacy-content li + li { margin-top: .75rem; }
+.privacy-content a, .privacy-header a:not(.brand) { color: var(--green); text-decoration: underline; overflow-wrap: anywhere; }
+.privacy-content footer { margin-top: 2rem; }
+.privacy-page :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.privacy-page .skip-link { position: absolute; top: 0; left: 1rem; transform: translateY(-200%); background: var(--paper); color: var(--ink); padding: .75rem; z-index: 1001; }
+.privacy-page .skip-link:focus { transform: none; }

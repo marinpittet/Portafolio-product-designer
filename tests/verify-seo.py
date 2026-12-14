@@ -45,7 +45,16 @@ for entry in entries:
 for file in (ROOT/'test-QA').rglob('*.html'):
     page=Page(file)
     assert any('noindex' in a.get('content','') for a in page.select('meta',name='robots')), file
-    assert not any('assets/js/analytics' in a.get('src','') for a in page.select('script')), file
+    for a in page.select('script'):
+        if 'assets/js/analytics' in a.get('src',''):
+            assert 'assets/js/analytics.js' in a['src'] and 'data-analytics-preview' in a, file
+            assert file.relative_to(ROOT/'test-QA').as_posix() in {
+                'index.html','index.en.html','privacidad/index.html','privacidad/index.en.html'}, file
+for file in (ROOT/'privacidad').glob('*.html'):
+    page=Page(file)
+    assert any('noindex' in a.get('content','') for a in page.select('meta',name='robots')), file
+    assert len(page.select('h1')) == 1
+    assert len([a for a in page.select('script') if 'assets/js/analytics.js' in a.get('src','')]) == 1
 for file in (ROOT/'nps-report').rglob('*.html'):
     page=Page(file)
     assert any('noindex' in a.get('content','') for a in page.select('meta',name='robots')), file
@@ -64,4 +73,4 @@ for file in ROOT.rglob('*.html'):
             if p.is_dir(): p=p/'index.html'
             if not p.is_file(): missing.append((str(file.relative_to(ROOT)),raw))
 assert not missing, missing
-print('OK: 8 URL canonical/hreflang/schema, 17 QA noindex, report excluded, local HTML links/assets exist.')
+print('OK: 8 URL canonical/hreflang/schema, QA and privacy pages noindex, report excluded, local HTML links/assets exist.')

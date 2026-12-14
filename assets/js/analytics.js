@@ -4,15 +4,19 @@
   const GA = /^G-[A-Z0-9]+$/.test(config.ga4 || "") ? config.ga4 : "";
   const CL = /^[a-z0-9]+$/i.test(config.clarity || "") ? config.clarity : "";
   const ROOT = "/Portafolio-product-designer/";
-  // Only the canonical production site may send telemetry. No localhost, QA,
-  // alternate deployments, privacy notice, redirect or unrelated Pages projects.
-  if (location.protocol !== "https:" || location.hostname !== "marinpittet.github.io" ||
-      !location.pathname.startsWith(ROOT) || !GA && !CL) return;
-  const relative = location.pathname.slice(ROOT.length);
+  // QA previews use their own preference and never initialize an SDK.
+  const qaRoot = location.pathname.match(/^(.*\/test-QA\/)/)?.[1];
+  const preview = !!qaRoot && document.currentScript?.hasAttribute("data-analytics-preview");
+  const canonical = location.protocol === "https:" && location.hostname === "marinpittet.github.io" &&
+    location.pathname.startsWith(ROOT);
+  if (!preview && (!canonical || !GA && !CL)) return;
+  const base = preview ? qaRoot : ROOT;
+  const relative = location.pathname.slice(base.length);
   const normal = relative.replace(/index\.html$/, "");
-  if (!/^(?:index\.en\.html|(?:caso-tef\/|analisis-ia\/|cv\/)(?:index\.en\.html)?|nps-report\/(?:overview|performance|friction|opportunities|methodology|print)\/)?$/.test(normal)) return;
-
-  const key = "am-portfolio-analytics-v1";
+  const policy = /^privacidad\/(?:index\.en\.html)?$/.test(normal);
+  if (!policy && !/^(?:index\.en\.html|(?:caso-tef\/|analisis-ia\/|cv\/)(?:index\.en\.html)?|nps-report\/(?:overview|performance|friction|opportunities|methodology|print)\/)?$/.test(normal)) return;
+  const mayTrack = canonical && !preview && !policy;
+  const key = preview ? "am-portfolio-analytics-preview-v1" : "am-portfolio-analytics-v1";
   const english = document.documentElement.lang === "en" ||
     new URLSearchParams(location.search).get("lang") === "en";
   const consentValues = {ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied"};
@@ -60,7 +64,7 @@
     if (CL) window.clarity("event", name + (data.destination ? "_" + data.destination : ""));
   }
   function start() {
-    if (started || state !== "granted") return;
+    if (!mayTrack || started || state !== "granted") return;
     started = true;
     if (GA) {
       window.dataLayer = window.dataLayer || [];
@@ -100,6 +104,7 @@
   }
   function choose(value) {
     const hadStarted = started;
+    const wasGranted = state === "granted";
     state = value;
     try { localStorage.setItem(key, value); } catch {
       // With unavailable storage the visitor can choose for this page only.
@@ -117,6 +122,7 @@
       location.reload();
       return;
     }
+    if (value === "denied" && wasGranted && !preview && !hadStarted) expireAnalyticsCookies();
     panel.hidden = true;
     settings.hidden = false;
     settings.setAttribute("aria-expanded","false");
@@ -129,25 +135,27 @@
   panel.className = "analytics-consent";
   panel.id = "analytics-consent";
   panel.setAttribute("aria-labelledby", "analytics-consent-title");
-  panel.hidden = !!state;
+  panel.hidden = policy || !!state;
   const heading = document.createElement("h2");
   heading.id = "analytics-consent-title";
   heading.textContent = tr("Privacidad y analítica", "Privacy and analytics");
   const copy = document.createElement("p");
-  const services = [GA && "Google Analytics", CL && "Microsoft Clarity"].filter(Boolean).join(tr(" y ", " and "));
+  const hasGA = preview || !!GA;
+  const hasCL = preview || !!CL;
+  const services = [hasGA && "Google Analytics", hasCL && "Microsoft Clarity"].filter(Boolean).join(tr(" y ", " and "));
   copy.textContent = tr(
-    "Con tu permiso, usamos " + services + " para medir las visitas y " + (CL ? "las interacciones para mejorar este portafolio. Clarity puede registrar sesiones. " : "el uso del sitio. ") + "Puedes rechazar o cambiar tu elección en cualquier momento.",
-    "With your permission, we use " + services + " to measure visits and " + (CL ? "interactions to improve this portfolio. Clarity may record sessions. " : "site usage. ") + "You can decline or change your choice at any time."
+    "Con tu permiso, utilizo " + services + " para " + (hasCL ? (hasGA ? "medir visitas y analizar sesiones de navegación" : "analizar sesiones de navegación") : "medir visitas") + ", con el objetivo de mejorar este portafolio. Puedes cambiar tu decisión en cualquier momento.",
+    "With your permission, I use " + services + " to " + (hasCL ? (hasGA ? "measure visits and analyze browsing sessions" : "analyze browsing sessions") : "measure visits") + ", with the aim of improving this portfolio. You can change your decision at any time."
   );
+  function policyLink() {
+    const link = document.createElement("a");
+    link.href = base + "privacidad/" + (english ? "index.en.html" : "");
+    link.textContent = tr("Política de privacidad", "Privacy policy");
+    return link;
+  }
   const more = document.createElement("p");
   more.className = "analytics-details";
-  more.textContent = tr("Consulta las políticas de privacidad: ", "See the privacy policies: ");
-  for (const [enabled, label, href] of [[GA,"Google","https://policies.google.com/privacy"], [CL,"Microsoft","https://privacy.microsoft.com/privacystatement"]]) {
-    if (!enabled) continue;
-    const link = document.createElement("a");
-    link.href=href; link.textContent=label; link.target="_blank"; link.rel="noopener noreferrer";
-    more.append(link, " ");
-  }
+  more.append(policyLink());
   const controls = document.createElement("div");
   controls.className = "analytics-actions";
   for (const [value, label] of [["denied", tr("Rechazar", "Decline")], ["granted", tr("Aceptar", "Accept")]]) {
@@ -164,7 +172,7 @@
   settings.textContent = tr("Preferencias de privacidad", "Privacy preferences");
   settings.setAttribute("aria-controls", panel.id);
   settings.setAttribute("aria-expanded", "false");
-  settings.hidden = !state;
+  settings.hidden = !policy && !state;
   settings.addEventListener("click", () => {
     panel.hidden = !panel.hidden;
     settings.setAttribute("aria-expanded", String(!panel.hidden));
@@ -172,10 +180,19 @@
   });
   // Keep controls away from editorial navigation and inside document flow when
   // consent has already been chosen.
-  (document.querySelector("main footer") || document.querySelector("main") || document.body).append(settings);
+  const privacyLinks = document.createElement("div");
+  privacyLinks.className = "analytics-links";
+  if (!policy) privacyLinks.append(policyLink());
+  privacyLinks.append(settings);
+  (document.querySelector("main .footer > div") || document.querySelector("main footer") || document.querySelector("main") || document.body).append(privacyLinks);
   document.body.append(panel);
   if (state === "granted") start();
+  // A withdrawal in the policy or another tab also stops an open tracked page.
+  window.addEventListener("storage", e => {
+    if (e.key === key && e.newValue === "denied" && state === "granted") choose("denied");
+  });
 
+  if (!mayTrack) return;
   document.addEventListener("click", e => {
     const target = e.target.closest?.("a, button");
     if (!target || target.closest(".analytics-consent")) return;

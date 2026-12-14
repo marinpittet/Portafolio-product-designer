@@ -50,3 +50,10 @@ La medición mejorada de GA4 y la máscara/Consent Mode de Clarity requieren con
 - [Google: modo de consentimiento](https://developers.google.com/tag-platform/security/concepts/consent-mode)
 - [Microsoft: consentimiento v2](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-consent-api-v2)
 - [Microsoft: enmascaramiento](https://learn.microsoft.com/en-us/clarity/clarity-masking)
+
+## Revisión de privacidad · 2026-12-14
+- Nuevo texto personal aprobado por el propietario en ES/EN. Política propia en `privacidad/` y `privacidad/index.en.html`, accesible desde el aviso y el pie de página. Mantiene el contenido fuera del sitemap (noindex, follow) y sus páginas nunca cargan los SDK de analítica.
+- Preferencias de privacidad disponibles también en la propia política, con la misma decisión local de producción. La revocación se comunica a otras pestañas abiertas; no altera la recopilación histórica.
+- Vista de revisión en `test-QA/index.html`, `test-QA/index.en.html` y `test-QA/privacidad/` (ES/EN): el atributo explícito `data-analytics-preview` permite simular la interfaz con una clave de almacenamiento separada; aunque existan IDs o una decisión productiva previa, **nunca** envía analítica desde QA. Este acceso solo existe en la rama hasta su publicación.
+- No se modifican las cuentas ni los identificadores. Revisar en los paneles las configuraciones efectivas de retención, medición mejorada, enmascaramiento y consentimiento antes de afirmar valores específicos. El texto informa del alojamiento GitHub Pages y enlaza a la documentación de los proveedores.
+- Referencias: [uso de datos por Google](https://www.google.com/policies/privacy/partners/), [tratamiento de datos de GA](https://support.google.com/analytics/answer/6004245), [reconstrucción de sesiones de Clarity](https://learn.microsoft.com/en-us/clarity/recordings-overview), [recogida de datos de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).

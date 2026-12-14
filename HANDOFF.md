@@ -58,3 +58,6 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 - GA4: identificador auténtico facilitado por el propietario, configurado en la rama de revisión. Clarity aún pendiente. Recepción real de datos y publicación pendientes.
 
 - Clarity: identificador del proyecto facilitado por el propietario, incorporado al mismo archivo de configuración que GA4. Ambas integraciones están listas para publicar previa aprobación explícita y validar recepción de datos reales.
+
+## Publicación SEO y analítica · 2026-12-14
+- El propietario autorizó expresamente pasar a producción las tres mejoras. Revisión previa: los tests de SEO y analítica simulada pasaron con ambos identificadores reales configurados; recepción de datos y despliegue aún por comprobar.

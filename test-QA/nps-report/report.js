@@ -106,7 +106,7 @@ function icon(name,className="navIcon"){
 }
 function setup(){
   document.documentElement.lang=english?"en":"es";
-  document.title=(isPrint?t("Informe NPS · PDF","NPS report · PDF"):pick(pages[page].title))+" · "+t("Informe evolutivo NPS","NPS trend report");
+  document.title=(isPrint?t("Informe NPS · PDF","NPS report · PDF"):pick(pages[page].title))+" · "+t("Informe evolutivo NPS","NPS trend report")+" | Andrés Marín";
   $(".skip").textContent=t("Saltar al contenido","Skip to content");
   const home=$(".topbar .brand");
   home.href=base+"../"+(english?"index.en.html":"index.html")+"#/";

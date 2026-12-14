@@ -19,3 +19,6 @@ Sitio: https://marinpittet.github.io/Portafolio-product-designer/
 `HANDOFF.md` documenta fuentes y pendientes de contenido. Figma solo es una referencia histórica: no acceder ni modificar.
 
 Iconos de interfaz: [Lucide](https://lucide.dev/icons/), SVG oficiales locales y sprite en `assets/icons/lucide/`. Licencia incluida.
+
+## SEO y analítica
+Consulta [ANALYTICS-SEO.md](ANALYTICS-SEO.md) para la configuración de Search Console, GA4, Microsoft Clarity, privacidad y validación posterior a la publicación.

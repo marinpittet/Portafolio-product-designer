@@ -4,6 +4,9 @@ from argparse import ArgumentParser
 from html import escape, unescape
 from pathlib import Path
 import re
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from update_seo import clear_seo, main as update_seo
 
 ROOT = Path(__file__).resolve().parent.parent
 translations = {}
@@ -51,7 +54,9 @@ if options.qa:
     pages = [('test-QA/analisis-ia/index.html', 'test-QA/analisis-ia/index.en.html')]
 
 for source_name, target_name in pages:
-    html = (ROOT / source_name).read_text(encoding='utf-8')
+    html = clear_seo((ROOT / source_name).read_text(encoding='utf-8'))
+    # The SEO build restores the localized title and all metadata after translation.
+    html = re.sub(r'<title>.*?</title>', '<title>Portfolio</title>', html, count=1, flags=re.S)
     html = re.sub(r'>([^<>]+)<', translate_text, html)
     html = re.sub(r'\b(alt|aria-label|content)="([^"]+)"', translate_attribute, html)
     html = html.replace('<html lang="es">', '<html lang="en">')
@@ -68,4 +73,5 @@ for source_name, target_name in pages:
 
 if untranslated:
     raise ValueError('Untranslated Spanish text:\n' + '\n'.join(sorted(untranslated)))
-print(f'Generated English pages using {len(used)} translations.')
+update_seo(qa_only=options.qa)
+print(f'Generated English pages using {len(used)} translations and refreshed SEO metadata.')

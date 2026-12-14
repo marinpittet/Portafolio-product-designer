@@ -46,3 +46,18 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 
 - Autorizada por el usuario: promoción de los textos aprobados de TEF en CV y del caso 02 en home, ES/EN. Se sustituyeron exclusivamente los fragmentos editoriales correspondientes; el resto de producción se conservó.
 - Verificación: los cuatro fragmentos productivos coinciden con QA en el repositorio. Despliegue de GitHub Pages y render visual pendientes de verificar.
+
+## Revisión SEO y analítica · 2026-12-14
+- Base de revisión: 15ba302e3958137da7d571c9cb9576726254d76a. Inventario: 8 páginas editoriales ES/EN, 6 vistas del informe NPS y una redirección; sus equivalentes QA y dos herramientas de QA.
+- Metadatos, canonical, hreflangs absolutos, JSON-LD Person/ProfilePage/Article, Open Graph/Twitter y sitemap de ocho URL. Informe noindex; QA sigue noindex, nofollow. No se modifica el relato aprobado ni el diseño editorial.
+- GA4 y Clarity compartidos, sin IDs inventados, con consentimiento explícito bilingüe, exclusión de QA/local y eventos permitidos. Las cuentas se deben configurar y verificar con el propietario. No incluir robots.txt en subcarpeta (no sería efectivo).
+- Guía de configuración: ANALYTICS-SEO.md. No fusionar/publicar sin aprobación explícita. Validación de datos reales, indexación y configuración en cuentas pendiente.
+- Pruebas ejecutadas: `python tests/verify-seo.py` (8 canónicas, hreflangs recíprocos y JSON-LD válido; 17 páginas QA noindex; destinos locales de HTML existentes), `node tests/verify-analytics.cjs` (SDK simulados sin red: aceptación/rechazo/revocación, rutas, una vista por carga, eventos y parámetros), `node --check assets/js/analytics.js`, `git diff --check` y regeneración idempotente de SEO. URL productiva existente respondió HTTP 200; robots.txt en raíz del host 404.
+- NO VERIFICADO: render visual/breakpoints (Chromium del entorno no tiene ejecutable), validación de resultados en Google, recepción y consentimiento real de GA4/Clarity. El generador de traducción histórico no se ejecutó para preservar traducciones aprobadas.
+
+- GA4: identificador auténtico facilitado por el propietario, configurado en la rama de revisión. Clarity aún pendiente. Recepción real de datos y publicación pendientes.
+
+- Clarity: identificador del proyecto facilitado por el propietario, incorporado al mismo archivo de configuración que GA4. Ambas integraciones están listas para publicar previa aprobación explícita y validar recepción de datos reales.
+
+## Publicación SEO y analítica · 2026-12-14
+- El propietario autorizó expresamente pasar a producción las tres mejoras. Revisión previa: los tests de SEO y analítica simulada pasaron con ambos identificadores reales configurados; recepción de datos y despliegue aún por comprobar.

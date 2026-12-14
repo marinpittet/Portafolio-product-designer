@@ -54,3 +54,5 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 - Guía de configuración: ANALYTICS-SEO.md. No fusionar/publicar sin aprobación explícita. Validación de datos reales, indexación y configuración en cuentas pendiente.
 - Pruebas ejecutadas: `python tests/verify-seo.py` (8 canónicas, hreflangs recíprocos y JSON-LD válido; 17 páginas QA noindex; destinos locales de HTML existentes), `node tests/verify-analytics.cjs` (SDK simulados sin red: aceptación/rechazo/revocación, rutas, una vista por carga, eventos y parámetros), `node --check assets/js/analytics.js`, `git diff --check` y regeneración idempotente de SEO. URL productiva existente respondió HTTP 200; robots.txt en raíz del host 404.
 - NO VERIFICADO: render visual/breakpoints (Chromium del entorno no tiene ejecutable), validación de resultados en Google, recepción y consentimiento real de GA4/Clarity. El generador de traducción histórico no se ejecutó para preservar traducciones aprobadas.
+
+- GA4: identificador auténtico facilitado por el propietario, configurado en la rama de revisión. Clarity aún pendiente. Recepción real de datos y publicación pendientes.

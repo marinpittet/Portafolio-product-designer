@@ -2,7 +2,7 @@
 
 ## Estado y publicación
 Rama de revisión. No está publicado en producción. El entorno QA conserva `noindex, nofollow` y no envía telemetría.
-Las integraciones permanecen inactivas mientras falten sus identificadores auténticos; no se requieren claves privadas.
+GA4 ya tiene el ID de medición facilitado por el propietario; Clarity permanece inactivo hasta recibir el identificador del proyecto. No se requieren claves privadas. La recepción real solo se comprobará tras publicar.
 
 ## SEO
 - Ocho URL indexables: Inicio, Transferencias, Analizador semántico y CV, en español e inglés. Cada una tiene canonical absoluto, hreflang recíproco (es/en/x-default), descripción y metadatos sociales. Inicio y CV identifican a Andrés Marín Pittet con `ProfilePage`/`Person`; los casos lo identifican como autor. La variante sin tildes está en `alternateName`, sin ocultar ni repetir palabras en la interfaz.

@@ -20,5 +20,5 @@ Sitio: https://marinpittet.github.io/Portafolio-product-designer/
 
 Iconos de interfaz: [Lucide](https://lucide.dev/icons/), SVG oficiales locales y sprite en `assets/icons/lucide/`. Licencia incluida.
 
-## SEO y analítica
-Consulta [ANALYTICS-SEO.md](ANALYTICS-SEO.md) para la configuración de Search Console, GA4, Microsoft Clarity, privacidad y validación posterior a la publicación.
+## SEO
+Consulta [SEO.md](SEO.md) para la configuración y verificación de Search Console. El portafolio no integra herramientas de seguimiento de visitantes.

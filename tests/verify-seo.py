@@ -41,11 +41,9 @@ for entry in entries:
     assert len(page.select('meta',property='og:url'))==1
     assert not page.select('meta',name='robots')
     assert len(page.select('h1'))==1
-    assert len([a for a in page.select('script') if 'assets/js/analytics.js' in a.get('src','')])==1
 for file in (ROOT/'test-QA').rglob('*.html'):
     page=Page(file)
     assert any('noindex' in a.get('content','') for a in page.select('meta',name='robots')), file
-    assert not any('assets/js/analytics' in a.get('src','') for a in page.select('script')), file
 for file in (ROOT/'nps-report').rglob('*.html'):
     page=Page(file)
     assert any('noindex' in a.get('content','') for a in page.select('meta',name='robots')), file
@@ -64,4 +62,12 @@ for file in ROOT.rglob('*.html'):
             if p.is_dir(): p=p/'index.html'
             if not p.is_file(): missing.append((str(file.relative_to(ROOT)),raw))
 assert not missing, missing
+# Prevent reintroduction of the removed visitor tracking/configuration/UI.
+for stale in ('assets/css/analytics.css','assets/js/analytics.js','assets/js/analytics-config.js'):
+    assert not (ROOT/stale).exists(), stale
+tracking=re.compile(r'googletagmanager\.com|google-analytics\.com|clarity\.ms|\bgtag\s*\(|PORTFOLIO_ANALYTICS|analytics-(?:consent|settings|config)|am-portfolio-analytics|assets/(?:js/analytics|css/analytics)|G-V182N3Q53B|zsyj3idl9j|GTM-MV7VN88V', re.I)
+for file in ROOT.rglob('*'):
+    if file.is_file() and file.suffix in {'.html','.js','.css'}:
+        assert not tracking.search(file.read_text(encoding='utf-8')), file
+print('OK: no GA4/Clarity scripts, identifiers or consent controls in deployable HTML/JS/CSS.')
 print('OK: 8 URL canonical/hreflang/schema, 17 QA noindex, report excluded, local HTML links/assets exist.')

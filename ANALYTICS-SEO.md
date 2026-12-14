@@ -1,8 +1,8 @@
 # SEO y medición del portafolio
 
 ## Estado y publicación
-Rama de revisión. No está publicado en producción. El entorno QA conserva `noindex, nofollow` y no envía telemetría.
-GA4 y Clarity ya tienen los identificadores facilitados por el propietario. No se requieren claves privadas. La recepción real solo se comprobará tras publicar y aceptar analítica.
+Publicación autorizada por el propietario. El entorno QA conserva `noindex, nofollow` y no envía telemetría.
+GA4 y Clarity ya tienen los identificadores facilitados por el propietario. No se requieren claves privadas. La recepción real se comprueba después del despliegue, con consentimiento explícito.
 
 ## SEO
 - Ocho URL indexables: Inicio, Transferencias, Analizador semántico y CV, en español e inglés. Cada una tiene canonical absoluto, hreflang recíproco (es/en/x-default), descripción y metadatos sociales. Inicio y CV identifican a Andrés Marín Pittet con `ProfilePage`/`Person`; los casos lo identifican como autor. La variante sin tildes está en `alternateName`, sin ocultar ni repetir palabras en la interfaz.

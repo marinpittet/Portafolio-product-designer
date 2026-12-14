@@ -56,3 +56,5 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 - NO VERIFICADO: render visual/breakpoints (Chromium del entorno no tiene ejecutable), validación de resultados en Google, recepción y consentimiento real de GA4/Clarity. El generador de traducción histórico no se ejecutó para preservar traducciones aprobadas.
 
 - GA4: identificador auténtico facilitado por el propietario, configurado en la rama de revisión. Clarity aún pendiente. Recepción real de datos y publicación pendientes.
+
+- Clarity: identificador del proyecto facilitado por el propietario, incorporado al mismo archivo de configuración que GA4. Ambas integraciones están listas para publicar previa aprobación explícita y validar recepción de datos reales.

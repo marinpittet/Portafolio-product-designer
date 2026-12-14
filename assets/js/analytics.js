@@ -136,8 +136,8 @@
   const copy = document.createElement("p");
   const services = [GA && "Google Analytics", CL && "Microsoft Clarity"].filter(Boolean).join(tr(" y ", " and "));
   copy.textContent = tr(
-    "Con tu permiso, " + services + " mide las visitas y " + (CL ? "las interacciones para mejorar este portafolio. Clarity puede registrar sesiones. " : "el uso del sitio. ") + "Puedes rechazar o cambiar tu elección en cualquier momento.",
-    "With your permission, " + services + " measures visits and " + (CL ? "interactions to improve this portfolio. Clarity may record sessions. " : "site usage. ") + "You can decline or change your choice at any time."
+    "Con tu permiso, usamos " + services + " para medir las visitas y " + (CL ? "las interacciones para mejorar este portafolio. Clarity puede registrar sesiones. " : "el uso del sitio. ") + "Puedes rechazar o cambiar tu elección en cualquier momento.",
+    "With your permission, we use " + services + " to measure visits and " + (CL ? "interactions to improve this portfolio. Clarity may record sessions. " : "site usage. ") + "You can decline or change your choice at any time."
   );
   const more = document.createElement("p");
   more.className = "analytics-details";

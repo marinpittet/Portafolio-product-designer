@@ -61,3 +61,5 @@ HTML original recuperado desde Portfolio/MVP/sitio-web/sitio-web. Se conserva un
 
 ## Publicación SEO y analítica · 2026-12-14
 - El propietario autorizó expresamente pasar a producción las tres mejoras. Revisión previa: los tests de SEO y analítica simulada pasaron con ambos identificadores reales configurados; recepción de datos y despliegue aún por comprobar.
+
+- Despliegue GitHub Pages del merge 601107bc32467ad32295e8a61f2bc83c677a1115: éxito. Comprobación HTTP 200 de las 14 páginas con analítica, entorno QA, sitemap (8 URL), script y ambos IDs. Navegador de producción: portada y aviso comprobados visualmente en escritorio; ninguna etiqueta externa antes de aceptar, GA4 y Clarity aparecen al aceptar (incluida carga del script de Clarity), y desaparecen al revocar. Se ajusta la concordancia gramatical del aviso en ES/EN. La validación de recepción en los paneles del propietario y del resto de breakpoints continúa pendiente.
